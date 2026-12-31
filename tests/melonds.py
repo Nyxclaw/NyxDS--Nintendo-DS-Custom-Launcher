@@ -35,8 +35,13 @@ def origin(screen):
                     (128, 288), (18, 130), (255, 371)]):
                 # Match exact alignment by comparing the complete frame.
                 box = (x, y, x+256, y+384)
-                if matches(screen.crop(box), idle):
+                frame = screen.crop(box)
+                if matches(frame, idle):
                     return box
+                diff = ImageChops.difference(frame, idle).point(lambda v: 255 if v > 9 else 0)
+                if not hasattr(origin, 'reported'):
+                    print('First candidate:', box, 'pixel mismatch bounds:', diff.getbbox())
+                    origin.reported = True
     return None
 
 

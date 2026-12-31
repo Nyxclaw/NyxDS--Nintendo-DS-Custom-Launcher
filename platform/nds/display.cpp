@@ -105,7 +105,10 @@ void sky(Surface s) {
     for (int y = 70; y < 90; ++y) {
         rect(s,0,y,256,1,y%4 == 0 ? rgb(0x584887) : rgb(0x363468));
         int half = y-62;
-        rect(s,151-half+int(random()%8),y,half+int(random()%12),1,y%2 ? lilac : white);
+        // Do not rely on argument evaluation order across ARM and x86.
+        const int length = half+int(random()%12);
+        const int left = 151-half+int(random()%8);
+        rect(s,left,y,length,1,y%2 ? lilac : white);
     }
     for (int layer = 0; layer < 3; ++layer) for (int x = 0; x < 256; ++x) {
         auto h = ridge[layer]+x/16;
