@@ -1,0 +1,319 @@
+#include "eclipse.hpp"
+#include "font.hpp"
+#include <algorithm>
+
+namespace eclipse {
+using std::string_view;
+
+void Metrics::record(unsigned usec, bool changed) {
+    ++frames;
+    if (changed) ++updates;
+    peakUs = std::max(peakUs, usec);
+    if (usec > 16666) ++overBudget;
+}
+
+View snapshot(const nyx::Library& library, int minutes, bool stats) {
+    View v{{}, library.first(), library.position(), library.size(), minutes,
+           library.favorites(), library.details(), stats};
+    for (int i = 0; i < nyx::rows; ++i)
+        if (auto* game = library.at(v.first + i)) v.items[i] = {game->path, game->star};
+    return v;
+}
+
+namespace {
+using Surface = volatile Pixel*;
+constexpr Pixel rgb(unsigned c) {
+    return 0x8000 | ((c >> 19) & 31) | ((c >> 6) & 992) | ((c & 248) << 7);
+}
+constexpr Pixel night = rgb(0x080810), panel = rgb(0x101426), line = rgb(0x2c3050),
+    white = rgb(0xeaeaff), dim = rgb(0xa1a9cd), blue = rgb(0x79cfff),
+    lilac = rgb(0xb49aff), plum = rgb(0x322858), gold = rgb(0xffd78a);
+
+void rect(Surface s, int x, int y, int w, int h, Pixel color) {
+    for (int j = y; j < y+h; ++j)
+        for (int i = x; i < x+w; ++i) s[j*width+i] = color;
+}
+
+// Lowercase columns include two extra bits for descenders. The cell is 7x12.
+constexpr unsigned short lower[][5] = {
+    {32,84,84,84,120},{127,68,68,68,56},{56,68,68,68,40},{56,68,68,68,127},
+    {56,84,84,84,24},{8,126,9,1,2},{56,324,324,324,252},{127,4,4,4,120},
+    {0,68,125,64,0},{128,256,260,253,0},{127,16,40,68,0},{0,65,127,64,0},
+    {124,4,120,4,120},{124,4,4,4,120},{56,68,68,68,56},{508,68,68,68,56},
+    {56,68,68,68,508},{124,8,4,4,8},{72,84,84,84,36},{4,63,68,64,32},
+    {60,64,64,64,124},{28,32,64,32,28},{60,64,56,64,60},{68,40,16,40,68},
+    {60,320,320,320,252},{68,100,84,76,68}
+};
+
+// The demo uses ASCII and precomposed Spanish letters. Consume an unknown
+// UTF-8 code point as one placeholder, without stepping past the string.
+unsigned letter(string_view& str) {
+    unsigned c = static_cast<unsigned char>(str.front());
+    str.remove_prefix(1);
+    if (c < 128) return c;
+    if (c == 0xc3 && !str.empty()) {
+        c = static_cast<unsigned char>(str.front()) + 64;
+        str.remove_prefix(1);
+        return c;
+    }
+    while (!str.empty() && (str.front() & 0xc0) == 0x80) str.remove_prefix(1);
+    return '-';
+}
+
+void text(Surface s, int x, int y, string_view str, Pixel color, int scale = 1, int limit = width, bool uppercase = false) {
+    while (!str.empty() && x + 5*scale <= limit) {
+        unsigned c = letter(str);
+        if (uppercase && ((c >= 'a' && c <= 'z') || c >= 224)) c -= 32;
+        const bool acuteI = c == 237;
+        auto dot = [&](int i, int j) { rect(s, x+i*scale, y+j*scale, scale, scale, color); };
+        if (c >= 192) {
+            const bool capital = c < 224;
+            const int base = capital ? 0 : 2;
+            switch (c | 32) {
+            case 225: c = 'a'; break;
+            case 233: c = 'e'; break;
+            case 237: c = 'i'; break;
+            case 243: c = 'o'; break;
+            case 250: c = 'u'; break;
+            case 241: c = 'n'; break;
+            default: c = '-'; break;
+            }
+            if (c == 'n') {
+                dot(0,base+1); dot(1,base); dot(2,base); dot(3,base+1); dot(4,base);
+            } else if (c != '-') {
+                dot(3,base); dot(2,base+1);
+            }
+            if (capital && c != '-') c -= 32;
+        }
+        if (c == ':') { dot(2,5); dot(2,9); }
+        else if (c != ' ') {
+            const int k = c >= 'A' && c <= 'Z' ? c-'A' :
+                c >= '0' && c <= '9' ? 26+c-'0' : c == '.' ? 36 : c == '/' ? 37 : 38;
+            for (int i = 0; i < 5; ++i) {
+                const auto bits = c >= 'a' && c <= 'z' ? lower[c-'a'][i] : font::glyphs[k][i];
+                for (int j = 0; j < 9; ++j) if ((bits & (1 << j)) && !(acuteI && j == 0)) dot(i, j+3);
+            }
+        }
+        x += 7*scale;
+    }
+}
+
+void number(Surface s, int x, int y, unsigned n, int digits, Pixel color) {
+    char buf[10];
+    for (int i = digits-1; i >= 0; --i) {
+        buf[i] = '0' + n%10;
+        n /= 10;
+    }
+    text(s, x, y, string_view(buf, digits), color);
+}
+
+void star(Surface s, int x, int y, Pixel color) {
+    constexpr int half[] = {0,1,1,2,6,5,4,3,3,4,4,5};
+    for (int i = 0; i < 12; ++i) {
+        const int w = half[i];
+        if (i < 10) rect(s,x+6-w,y+i,2*w+1,1,color);
+        else {
+            rect(s,x+6-w,y+i,2*(12-i),1,color);
+            rect(s,x+7+w-2*(12-i),y+i,2*(12-i),1,color);
+        }
+    }
+}
+
+string_view file(string_view path) { return path.substr(path.rfind('/') + 1); }
+string_view folder(string_view path) { return path.substr(0, path.rfind('/')); }
+string_view title(string_view path) {
+    const auto name = file(path);
+    return name.substr(0, name.rfind('.'));
+}
+
+void cover(Surface s, string_view name) {
+    // Layered ridges, a crescent and a different sky for each title.
+    unsigned seed = 17;
+    for (unsigned char c : name) seed = seed*31 + c;
+    constexpr Pixel sky[][5] = {
+        {rgb(0x1f1c4a),rgb(0x3c2f77),rgb(0x7051af),rgb(0xab77ce),rgb(0xfcacce)},
+        {rgb(0x102444),rgb(0x203f70),rgb(0x326b9e),rgb(0x509fc1),rgb(0x8ce6db)},
+        {rgb(0x281945),rgb(0x4e295b),rgb(0x884065),rgb(0xbc6483),rgb(0xffb08e)}
+    };
+    const auto& palette = sky[seed%3];
+    rect(s,10,32,88,120,line);
+    for (int i = 0; i < 5; ++i) rect(s,11,33+15*i,86,15,palette[i]);
+    rect(s,11,108,86,43,panel);
+    for (int i = 0; i < 40; ++i) {
+        seed = seed*1664525 + 1013904223;
+        int x = 14+(seed>>16)%80, y = 36+(seed>>8)%55;
+        rect(s,x,y,1,1,white);
+        if (i%10 == 0) {
+            rect(s,x-1,y,3,1,white);
+            rect(s,x,y-2,1,5,white);
+        }
+    }
+    for (int j = -20; j <= 20; ++j) for (int i = -20; i <= 20; ++i) {
+        const int r = i*i+j*j;
+        if (r <= 17*17 && (i-6)*(i-6)+(j+5)*(j+5) > 15*15)
+            s[(65+j)*width+54+i] = white;
+        else if (r >= 19*19 && r <= 20*20 && (i+j)%2 == 0)
+            s[(65+j)*width+54+i] = palette[4];
+    }
+    for (int layer = 0; layer < 3; ++layer) {
+        constexpr int heights[][7] = {
+            {95,81,99,88,101,87,94}, {92,101,93,103,96,105,92}, {100,107,102,110,108,99,102}
+        };
+        for (int x = 0; x < 86; ++x) {
+            const auto* ridge = heights[layer] + x/15;
+            const int y = ridge[0] + (ridge[1]-ridge[0]) * (x%15)/15;
+            rect(s,x+11,y,1,111-y,layer == 2 ? panel : palette[1-layer]);
+        }
+    }
+    // First and last initials, retaining accented letters.
+    const auto last = name.find_last_of(' ');
+    text(s,last == name.npos ? 48 : 39,116,name,white,2,last == name.npos ? 58 : 49,true);
+    if (last != name.npos) text(s,57,116,name.substr(last+1),palette[4],2,67,true);
+    rect(s,38,143,32,1,palette[3]);
+}
+
+void heading(Surface s, string_view name) {
+    int y = 52;
+    while (!name.empty() && y <= 100) {
+        auto tail = name;
+        for (int i = 0; i < 10 && !tail.empty(); ++i) letter(tail);
+        auto length = name.size() - tail.size();
+        if (!tail.empty() && tail.front() != ' ') {
+            auto space = name.rfind(' ', length);
+            if (space != name.npos && space) length = space;
+        }
+        text(s,110,y,name.substr(0,length),white,2);
+        name.remove_prefix(length);
+        while (!name.empty() && name.front() == ' ') name.remove_prefix(1);
+        y += 24;
+    }
+}
+
+void upper(Surface s, const View& v, const View* old) {
+    if (!old || v.favorites != old->favorites) {
+        rect(s,0,0,256,24,panel);
+        text(s,10,6,"NyxDS",lilac);
+        rect(s,55,6,1,12,line);
+        text(s,66,6,v.favorites ? "Favoritos" : "Todos",white);
+    }
+    if (!old || v.minutes != old->minutes || v.favorites != old->favorites) {
+        rect(s,211,6,35,12,panel);
+        if (v.minutes < 0) text(s,211,6,"--:--",blue);
+        else {
+            number(s,211,6,v.minutes/60,2,blue);
+            text(s,225,6,":",blue);
+            number(s,232,6,v.minutes%60,2,blue);
+        }
+    }
+    auto item = v.focus();
+    if (!old) rect(s,0,24,256,136,night);
+    if (!old || item.path != old->focus().path) {
+        rect(s,108,32,148,96,night);
+        const auto name = v.count ? title(item.path) : "Nyx DS";
+        cover(s,name);
+        text(s,110,33,"ECLIPSE  /  DEMO",blue);
+        heading(s,v.count ? name : "Sin juegos");
+    }
+    if (!old || item.star != old->focus().star || v.count != old->count) {
+        rect(s,108,129,148,23,night);
+        if (v.count) {
+            star(s,110,135,item.star ? gold : line);
+            text(s,131,135,item.star ? "Favorito" : "Sin marcar",item.star ? gold : dim);
+        }
+    }
+    if (!old || v.position != old->position || v.count != old->count || item.path != old->focus().path) {
+        rect(s,0,160,256,32,panel);
+        text(s,10,170,folder(item.path),dim,1,180);
+        number(s,192,170,v.count ? v.position+1 : 0,2,lilac);
+        text(s,213,170,"/",dim);
+        number(s,232,170,v.count,2,white);
+    }
+}
+
+void row(Surface s, int i, const View& v) {
+    const int y = bar + rowHeight*i;
+    const Row& item = v.items[i];
+    const bool focus = v.position == v.first+i && !item.path.empty();
+    rect(s,0,y,256,rowHeight,night);
+    if (item.path.empty()) return;
+    if (focus) {
+        rect(s,4,y+1,248,26,lilac);
+        rect(s,9,y+2,242,24,plum);
+    } else rect(s,11,y+27,234,1,line);
+    number(s,15,y+8,v.first+i+1,2,focus ? lilac : dim);
+    text(s,40,y+8,title(item.path),white,1,225);
+    if (item.star) star(s,229,y+8,gold);
+}
+
+void actions(Surface s, const View& v) {
+    rect(s,0,footer,256,28,panel);
+    if (v.stats || !v.count) {
+        text(s,14,172,v.stats ? "B  Volver" : "B  Volver a Todos",blue);
+        return;
+    }
+    text(s,14,172,v.card ? "B  Volver" : "A  Ficha",blue);
+    rect(s,split,170,1,16,line);
+    text(s,127,172,v.focus().star ? "X  Quitar favorito" : "X  Marcar favorito",lilac);
+}
+
+void details(Surface s, const View& v) {
+    const auto& item = v.focus();
+    rect(s,0,0,256,footer,night);
+    rect(s,0,0,256,bar,plum);
+    text(s,12,6,"Ficha del juego",white);
+    if (item.star) star(s,230,6,gold);
+    text(s,12,37,"Archivo de ejemplo",blue);
+    text(s,12,54,file(item.path),white);
+    text(s,12,71,folder(item.path),dim);
+    rect(s,12,99,232,1,line);
+    text(s,12,114,"Vista previa",lilac);
+    text(s,12,132,"Esta demo no ejecuta juegos.",dim);
+}
+
+void performance(Surface s, const Metrics& m) {
+    rect(s,0,0,256,footer,night);
+    rect(s,0,0,256,bar,plum);
+    text(s,12,6,"Rendimiento",white);
+    const char* labels[] = {"Cuadros", "Acciones", "Pico en us", "Sobre 16.67 ms"};
+    const unsigned values[] = {m.frames, m.updates, m.peakUs, m.overBudget};
+    for (int i = 0; i < 4; ++i) {
+        text(s,12,36+24*i,labels[i],dim);
+        number(s,189,36+24*i,values[i],8,blue);
+    }
+    text(s,12,140,"Entrada y dibujo sin espera",white);
+}
+} // namespace
+
+void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View* old) {
+    upper(top,v,old);
+    const bool reset = !old || old->card != v.card || old->stats != v.stats ||
+                       old->favorites != v.favorites || !old->count != !v.count;
+    if (reset || old->focus().star != v.focus().star) actions(bottom,v);
+    if (v.stats) {
+        if (reset) performance(bottom,m);
+    } else if (v.card) {
+        if (reset || old->focus().star != v.focus().star) details(bottom,v);
+    } else {
+        if (reset) {
+            rect(bottom,0,0,256,bar,panel);
+            rect(bottom,v.favorites ? tabWidth : 0,22,v.favorites ? statsX-tabWidth : tabWidth,2,lilac);
+            text(bottom,12,5,"L Todos",v.favorites ? dim : white);
+            text(bottom,92,5,"R Favoritos",v.favorites ? white : dim);
+            text(bottom,200,5,"START",blue);
+        }
+        if (v.count) {
+            for (int i = 0; i < nyx::rows; ++i) {
+                if (reset || v.first != old->first || v.items[i].star != old->items[i].star ||
+                    v.items[i].path != old->items[i].path ||
+                    (v.position == v.first+i) != (old->position == old->first+i)) row(bottom,i,v);
+            }
+        } else if (reset) {
+            rect(bottom,0,bar,256,footer-bar,night);
+            star(bottom,121,49,gold);
+            text(bottom,59,73,"Aún no hay favoritos",white);
+            rect(bottom,48,108,160,32,plum);
+            text(bottom,80,118,"Volver a Todos",lilac);
+        }
+    }
+}
+} // namespace eclipse

@@ -1,3 +1,4 @@
+#include "font.hpp"
 #include "display.hpp"
 
 namespace foundation {
@@ -28,21 +29,6 @@ void rect(Surface s, int x, int y, int w, int h, Pixel color) {
         for (int i = x; i < x+w; ++i) s[j*width+i] = color;
 }
 
-// Five columns per glyph, least significant bit at the top.
-constexpr unsigned char glyphs[][5] = {
-    {126,9,9,9,126},{127,73,73,73,54},{62,65,65,65,34},{127,65,65,34,28},
-    {127,73,73,73,65},{127,9,9,9,1},{62,65,73,73,122},{127,8,8,8,127},
-    {0,65,127,65,0},{32,64,65,63,1},{127,8,20,34,65},{127,64,64,64,64},
-    {127,2,12,2,127},{127,4,8,16,127},{62,65,65,65,62},{127,9,9,9,6},
-    {62,65,81,33,94},{127,9,25,41,70},{38,73,73,73,50},{1,1,127,1,1},
-    {63,64,64,64,63},{31,32,64,32,31},{127,32,24,32,127},{99,20,8,20,99},
-    {3,4,120,4,3},{97,81,73,69,67},
-    {62,81,73,69,62},{0,66,127,64,0},{98,81,73,73,70},{34,65,73,73,54},
-    {24,20,18,127,16},{39,69,69,69,57},{62,73,73,73,50},{1,113,9,5,3},
-    {54,73,73,73,54},{38,73,73,73,62},
-    {0,0,96,96,0},{64,48,8,6,1},{8,8,8,8,8}
-};
-
 void text(Surface s, int x, int y, const char* str, Pixel color, int scale = 1) {
     for (; *str; ++str, x += 6*scale) {
         const char c = *str;
@@ -51,7 +37,7 @@ void text(Surface s, int x, int y, const char* str, Pixel color, int scale = 1) 
                       c >= '0' && c <= '9' ? 26+c-'0' : c == '.' ? 36 : c == '/' ? 37 : 38;
         for (int i = 0; i < 5; ++i)
             for (int j = 0; j < 7; ++j)
-                if (glyphs[k][i] & (1 << j)) rect(s, x+i*scale, y+j*scale, scale, scale, color);
+                if (font::glyphs[k][i] & (1 << j)) rect(s, x+i*scale, y+j*scale, scale, scale, color);
     }
 }
 
