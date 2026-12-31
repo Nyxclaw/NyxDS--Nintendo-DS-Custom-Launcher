@@ -9,8 +9,6 @@ from PIL import Image, ImageChops, ImageGrab
 
 keys = ['Left', 'Up', 'Down', 'Right', 'L', 'R', 'A', 'B', 'X', 'Y', 'Start', 'Select']
 targets = [(32, 51), (224, 51), (128, 96), (32, 141), (224, 141)]
-idle = Image.open('idle.ppm')
-complete = Image.open('complete.ppm')
 
 
 def xdo(*args):
@@ -107,8 +105,9 @@ def exercise():
     print('PASS: 12/12 keys, 5/5 targets, both screens and completion state')
 
 
-if __name__ == '__main__':
-    config = Path('config').resolve()
+def run(exercise):
+    global emu
+    config = Path('config-' + Path(sys.argv[2]).stem).resolve()
     folder = config / 'melonDS'
     folder.mkdir(parents=True, exist_ok=True)
     # melonDS saves scalar preferences in Instance0 during boot. An implicit
@@ -131,3 +130,9 @@ if __name__ == '__main__':
             except sp.TimeoutExpired:
                 emu.kill()
                 emu.wait()
+
+
+if __name__ == '__main__':
+    idle = Image.open('idle.ppm')
+    complete = Image.open('complete.ppm')
+    run(exercise)

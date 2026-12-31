@@ -20,17 +20,22 @@ jobs:
         run: |
           image=devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
           docker pull "$image"
-          docker run --rm --network none -v "$PWD/platform/nds:/src" -w /src "$image" sh -ec '
+          docker run --rm --network none -v "$PWD:/src" -w /src/platform/nds "$image" sh -ec '
             dkp-pacman -Q devkitARM libnds calico ndstool
             export PATH="$DEVKITARM/bin:$PATH"
             arm-none-eabi-g++ --version
             make --version
-            make clean all
+            make clean foundation
+            test ! -e build/eclipse_main.o
             cp build/NyxDS.nds /tmp/first.nds
+            make clean eclipse
+            test ! -e build/main.o
+            cp build/NyxDS-Eclipse.nds /tmp/eclipse.nds
             make clean all
             cmp /tmp/first.nds build/NyxDS.nds
-            arm-none-eabi-size build/NyxDS.elf
-            sha256sum build/NyxDS.nds
+            cmp /tmp/eclipse.nds build/NyxDS-Eclipse.nds
+            arm-none-eabi-size build/*.elf
+            sha256sum build/*.nds
           '
       - name: Preparar melonDS 1.1
         run: |
@@ -63,6 +68,23 @@ jobs:
           cmp NyxDS.nds ../platform/nds/build/NyxDS.nds
           mkdir entrega
           cp ../platform/nds/build/NyxDS.nds ../platform/nds/NOTICES.txt ../docs/prueba-wood.md inicio.png completo.png entrega/
+      - name: Validar navegación y medir cuadros de Eclipse en melonDS
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds \
+            tests/eclipse_test.cpp core/library.cpp platform/nds/eclipse.cpp platform/nds/controls.cpp -o build/eclipse_test
+          cd build
+          ./eclipse_test --frames
+          cp ../platform/nds/build/NyxDS-Eclipse.nds .
+          xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Eclipse.nds
+          cmp NyxDS-Eclipse.nds ../platform/nds/build/NyxDS-Eclipse.nds
+          mkdir eclipse
+          cp NyxDS-Eclipse.nds ../platform/nds/NOTICES.txt ../docs/prueba-eclipse.md eclipse.png empty.png card.png stats.png eclipse/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyxDS-0.4-Eclipse
+          path: build/eclipse/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

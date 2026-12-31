@@ -1,8 +1,8 @@
 # Plan y bitácora
 
-## Siguiente tarea · 0.4 Eclipse
+## Siguiente tarea · 0.5 Archive
 
-Implementar la biblioteca sintética de cinco filas, la selección y la ficha en las dos pantallas. Separar navegación de entrada y dibujo. Probar botones y lápiz en melonDS, quitar el último favorito, volver a Todos, abrir una ficha distinta y regresar a la misma posición. Comparar capturas de 256 × 192 y medir cuadros. Mantener Foundation como prueba de control independiente.
+Enumerar `/Juegos` y sus subcarpetas en modo de solo lectura. Separar el inventario real del orden de presentación, adaptar títulos largos y contadores, añadir búsqueda y conservar la posición al regresar. Probar 1, 100 y 1 000 entradas, la carpeta ausente o vacía y los archivos que desaparecen. Medir memoria y cuadros. Mantener la prueba de Eclipse y el diagnóstico de Foundation como controles.
 
 ## Secuencia y aceptación
 
@@ -16,6 +16,42 @@ Implementar la biblioteca sintética de cinco filas, la selección y la ficha en
 | 0.8 Veil | Tema alternativo, cuadrícula, colecciones, contraste y recuperación ante tema inválido |
 | 0.9 Chronicle | Historial fiable. Sesiones incompletas excluidas. Duración opcional según pruebas |
 | 1.0 | Instalación limpia, actualización y reversión en DSi XL. Pruebas prolongadas y verificación de que partidas y Wood quedan intactos |
+
+## 31 de diciembre de 2026 · 0.4 Eclipse
+
+**Interfaz.** La biblioteca arranca en Todos con cinco filas visibles, doce nombres ficticios y una estrella. Mantiene la selección y el inicio de la lista por colección durante la sesión. El botón A o un toque abre una ficha. B regresa y X alterna la estrella. Al quitar el último favorito desde su ficha, se cierra la ficha y se ofrece volver a Todos. La pantalla superior muestra reloj, portada generada, título, carpeta y posición. START abre la medición de cuadros.
+
+**Archivos.** `core/library.*` separa la navegación del adaptador de entrada `platform/nds/controls.*` y las vistas `platform/nds/eclipse.*`. `demo.hpp` contiene los ejemplos y `eclipse_main.cpp` conecta libnds. Foundation conserva su propio punto de entrada y comparte la tabla de glifos de `font.hpp`. Se actualizaron CMake, Make, la guía de uso, la arquitectura y el flujo de Nintendo DS.
+
+**PC local.** En macOS ARM64 se usaron Apple Clang 21.0.0 y Node.js 24.21.0. Pasaron el dibujo parcial frente al completo, los casos de interacción, Foundation, el lector, la simulación de Companion y 37 casos compartidos. También pasó Eclipse con `-fsanitize=address,undefined`. La descarga local de CMake se interrumpió. Se ejecutaron directamente los binarios y se comprobó CMake en Ubuntu.
+
+```sh
+mkdir -p build
+clang++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds platform/nds/eclipse.cpp platform/nds/controls.cpp core/library.cpp tests/eclipse_test.cpp -o build/eclipse_test
+(cd build && ./eclipse_test --frames)
+clang++ -std=c++17 -O2 -Iplatform/nds platform/nds/display.cpp tests/display_test.cpp -o build/display_test
+./build/display_test
+clang++ -std=c++17 -O2 -Icore core/catalog.cpp tests/catalog_test.cpp -o build/catalog_test
+./build/catalog_test
+(cd companion && node test.cjs)
+node tests/contract.cjs build/catalog_test
+```
+
+**[PC y navegador en GitHub Actions](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53052108664).** En Ubuntu 24.04 con CMake 3.31.6, GCC 13.3.0 y Node.js 22.23.5 pasaron 5/5 pruebas de CTest. Companion pasó con Playwright 1.58.0 en Chromium 145.0.7632.6. Los comandos de compilación y del navegador están en el [README](../README.md).
+
+**Compilación DS.** Mismo contenedor que Foundation con devkitARM r68-1, GCC ARM 16.1.0, libnds 2.0.2-1, Calico 1.2.0-1, ndstool 2.3.1-1 y GNU Make 4.3. La primera compilación intentó enlazar objetos de ambos programas al generar Foundation. Se asignó `OFILES` por destino. El [flujo](../.github/workflows/foundation.yml) comprueba ahora `make clean foundation` y `make clean eclipse` por separado y compara los dos resultados byte a byte con `make clean all`.
+
+**Incidencias en el emulador.** La lista ya se había desplazado cuando la automatización comenzó el siguiente toque sin esperar una lectura del lápiz levantado. En `tests/eclipse_melonds.py` se separaron ambos contactos por 120 ms. Después, los contadores indicaron 187 cuadros y 15 acciones, pero un pico de 0 µs. La prueba rechazó ese resultado. Se añadió `tickInit()` antes de consultar el reloj monotónico de Calico. La comparación de imágenes mantiene la tolerancia de Foundation de 9 niveles por canal y valida los dígitos variables del reloj y de los contadores por separado.
+
+**Rendimiento.** [Antes de optimizar](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53051888425), 10 de 181 cuadros superaron 16,67 ms, con un pico de 29 687 µs. Se sustituyó el bucle de escritura de rectángulos grandes por transferencias DMA de libnds. En la [ejecución de referencia de melonDS 1.1](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53052108679), hubo 15 acciones y 191 cuadros con un pico de 13 027 µs y ninguno por encima de 16,67 ms. La prueba exige que el contador avance y que ese recorrido se mantenga dentro del presupuesto. Se mide el trabajo entre sincronizaciones, no la tasa sostenida de presentación en hardware.
+
+**Pantallas y controles.** En esa ejecución se compararon ambas pantallas de 256 × 192 con la referencia de PC al abrir y cerrar fichas, quitar el último favorito, regresar a Todos, cambiar de título y recuperar el foco. Se verificaron por separado los botones, el arrastre sin apertura, el toque en otra fila, los cambios de estrella y el panel de tiempos. Foundation también completó los 12 botones y 5 objetivos. SHA-256 de `NyxDS-Eclipse.nds` en la ejecución de referencia, `8e2642fd606bac66997d3099284275ee1acb4322024c91d84603f6ce41ee35f1`.
+
+**Escala en PC.** `tests/eclipse_test.cpp` midió 600 cuadros por tamaño en Ubuntu. Para 1, 100 y 1 000 entradas sintéticas se obtuvieron medias de 0,10, 25,15 y 25,30 µs, respectivamente. Con una sola entrada la selección no cambia. El inventario y el índice ocuparon 28, 2 800 y 28 000 bytes respectivamente, sin contar las cadenas compartidas. En ARM, `arm-none-eabi-size` informó de 90 052 bytes de texto, 4 448 de datos y 2 624 de BSS. Estas cifras no estiman el pico total de RAM de la consola.
+
+**DSi XL real.** Prueba de Eclipse pendiente. La [guía física](prueba-eclipse.md) reúne botones, lápiz, favoritos y rendimiento en una sola ronda. El resultado físico registrado para 0.3 corresponde a Foundation. No se evaluó el bloqueo de Wood al ejecutar juegos, el guardado ni la lectura de la microSD.
+
+**Reversión.** Apagar, retirar la copia añadida de `NyxDS-Eclipse.nds` y restaurar su versión anterior si existía. Foundation sigue en `NyxDS.nds`. No hay preferencias persistentes que migrar. Para revertir el código, revertir el merge de la solicitud #4.
 
 ## 31 de diciembre de 2026 · 0.3 Foundation
 
