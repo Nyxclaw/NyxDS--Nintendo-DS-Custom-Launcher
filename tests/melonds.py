@@ -67,7 +67,6 @@ def exercise():
     print('Booted NyxDS.nds, both 256x192 displays match the host renderer:', box)
     ImageGrab.grab().crop(box).save('inicio.png')
     xdo('mousemove', x+128, y+100, 'click', '1')
-    xdo('getmouselocation', '--shell')
     xdo('windowfocus', xdo('search', '--onlyvisible', '--name', 'melonDS').splitlines()[-1])
     for i, name in enumerate(keys):
         col = i % 6
