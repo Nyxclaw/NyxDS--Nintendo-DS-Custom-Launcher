@@ -29,10 +29,18 @@ Juegos/Demo.nds	0	1
 ```
 
 - El inventario se obtiene de /Juegos y sus subcarpetas en la microSD de la R4. Aceptar extensión .nds y raíz Juegos sin distinguir mayúsculas ASCII. La clave conserva la ruta exacta del inventario, incluidos acentos y mayúsculas. Distinguir títulos homónimos por ruta. Un cambio de nombre se considera alta nueva.
-- Solo separador /. Rechazar rutas absolutas, segmentos vacíos, . y .., dos puntos, barras inversas, controles, UTF-8 inválido y filas mayores de 1 024 bytes sin terminador. Ignorar líneas vacías. Duplicados exactos válidos conservan la última fila. Cabecera ajena o fila inválida invalida el catálogo completo sin modificar preferencias previas. Validar antes de aplicar. Informar línea y motivo. La alfa aún requiere endurecer el importador.
+- Solo separador /. Rechazar rutas absolutas, segmentos vacíos, . y .., dos puntos, barras inversas, controles, UTF-8 inválido y filas mayores de 1 024 bytes sin terminador. El archivo debe tener un nombre antes de .nds. Ignorar líneas vacías. Duplicados exactos válidos conservan la última fila. Cabecera ajena o fila inválida invalida el catálogo completo sin modificar preferencias previas. Validar antes de aplicar. Informar línea y motivo.
 - Sin catálogo válido, mostrar inventario local con valores predeterminados y advertencia discreta si hubo error. Omitir referencias ausentes. Confirmar existencia y tipo al abrir. Solo ejecutar entradas descubiertas y validadas por el adaptador de almacenamiento.
 - PC es dueño de presentación, temas y valores base. DS guarda exclusivamente sus cambios por campo en /NyxDS/user/overrides.tsv y actividad en /NyxDS/user/history.tsv. Una excepción local prevalece hasta elegir «Usar valor de PC». Companion debe mostrar excepciones antes de editar. Nunca sustituir user/ al importar. Última posición y filtros son locales. Futuras colecciones y títulos se guardarán aparte sin cambiar v1.
 - Escrituras futuras limitadas a /NyxDS. Preparar temporal en el mismo directorio, cerrar, releer y validar, conservar anterior como .bak y promover temporal. Si falla, recuperar la última copia válida y avisar. Probar interrupciones en cada etapa. No asumir atomicidad en FAT. El modo de solo lectura sigue permitiendo navegar.
+
+### Integración del lector 0.2.1
+
+El adaptador entrega a `nyx::importCatalog` un lector binario y un inventario de rutas únicas ordenado por bytes UTF-8. Las rutas son vistas de memoria que debe mantener viva el adaptador. El orden de presentación se administra aparte. Una búsqueda binaria vincula cada fila al inventario. Se descartan las referencias ausentes y se mantienen los valores previos de los juegos sin fila.
+
+El llamador aporta un byte temporal por juego. Los bits 0 y 1 contienen favorito y oculto, y el bit 2 indica coincidencia. El lector emplea dos búferes de 512 y 1 025 bytes y no reserva memoria dinámica. Esto no incluye el inventario, la pila restante ni el adaptador de almacenamiento. Solo un fin de archivo correcto permite aplicar los bits. Un error de lectura debe comunicarse con un valor negativo.
+
+La primera línea con contenido debe ser la cabecera. Un archivo sin cabecera se rechaza en la línea 1. Una cabecera sola importa cero preferencias. Se permite omitir el salto de línea final. La ruta admite hasta 1 020 bytes al reservar cuatro para separadores e indicadores. Companion valida ese límite antes de sustituir la biblioteca abierta.
 
 ## Ejecución y actividad
 
