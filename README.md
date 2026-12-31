@@ -2,7 +2,7 @@
 
 Biblioteca personal en desarrollo para Nintendo DSi XL con R4 y editor local para Windows.
 
-**0.3 · Foundation.** El primer `NyxDS.nds` es un diagnóstico de dos pantallas. Permite probar los 12 botones y cinco zonas del panel táctil. Todavía no lee el catálogo en la consola ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
+**0.3 · Foundation.** El primer `NyxDS.nds` completó una [prueba en una DSi XL real](docs/avance.md) el 31 de diciembre de 2026. Ambas pantallas mostraron el diagnóstico y se registraron 12/12 botones y 5/5 puntos táctiles. Todavía no lee el catálogo en la consola ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
 
 ## Probar NyxDS.nds
 

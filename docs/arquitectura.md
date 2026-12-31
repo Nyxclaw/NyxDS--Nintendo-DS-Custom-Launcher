@@ -2,7 +2,7 @@
 
 ## Plataforma y alcance
 
-Nintendo DSi XL, R4 SDHC Dual-Core Smart Update 2023 de r4isdhc.com.cn, microSD de 32 GB. El respaldo incluye documentación de Wood 1.62. La versión efectiva y la compatibilidad de arranque siguen sin verificarse. Se observó un bloqueo en «Cargando…» con juegos. El diagnóstico continúa en paralelo.
+Nintendo DSi XL, R4 SDHC Dual-Core Smart Update 2023 de r4isdhc.com.cn, microSD de 32 GB. El respaldo incluye documentación de Wood 1.62. La versión instalada sigue sin confirmarse. Foundation 0.3 arrancó y completó una prueba en la DSi XL. El bloqueo en «Cargando…» observado con juegos sigue en investigación.
 
 NyxDS será una aplicación homebrew NyxDS.nds lanzada inicialmente desde Wood. Mantener el menú de Nintendo, _DSMENU.DAT, __rpg y las partidas .nds.sav intactos. Evaluar arranque directo solo tras probar ejecución y recuperación. El primer arranque directo garantizable por diseño es la biblioteca al entrar en NyxDS. No prometer control sobre la pantalla previa de Wood.
 

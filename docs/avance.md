@@ -2,7 +2,7 @@
 
 ## Siguiente tarea · 0.4 Eclipse
 
-Implementar la biblioteca sintética de cinco filas, la selección y la ficha en las dos pantallas. Separar navegación de entrada y dibujo. Probar botones y lápiz en melonDS, quitar el último favorito, volver a Todos, abrir una ficha distinta y regresar a la misma posición. Comparar capturas de 256 × 192 y medir cuadros. Mantener Foundation como prueba de control independiente. Falta la comprobación física de la R4.
+Implementar la biblioteca sintética de cinco filas, la selección y la ficha en las dos pantallas. Separar navegación de entrada y dibujo. Probar botones y lápiz en melonDS, quitar el último favorito, volver a Todos, abrir una ficha distinta y regresar a la misma posición. Comparar capturas de 256 × 192 y medir cuadros. Mantener Foundation como prueba de control independiente.
 
 ## Secuencia y aceptación
 
@@ -37,7 +37,9 @@ Pop-Location
 
 **Incidencias resueltas.** Se añadieron EGL y OpenGL al entorno virtual, se separó la copia temporal de la carpeta de compilación para la comprobación de permisos de guardado de melonDS y se declaró la tabla TOML de la instancia antes de sus secciones. La comparación de imágenes detectó cambios en los reflejos del agua. Dos llamadas al generador de números dentro de una misma expresión se evaluaban en orden distinto en ARM y PC. Ahora se calcula primero la longitud y después la posición. Se conservó la comparación de pantalla completa.
 
-**DSi XL y R4.** Prueba pendiente. Ver [guía de Wood](prueba-wood.md) para las tres rondas y la reversión. El diagnóstico no evalúa ejecución de juegos, guardado, rendimiento sostenido ni estabilidad de la alimentación. El bloqueo previo en «Cargando…» sigue abierto. Para volver al código anterior, revertir la integración de la solicitud #2.
+**DSi XL real · 31 de diciembre de 2026.** Primera ejecución física documentada de Foundation 0.3. La fotografía aportada por Nyxclaw muestra la luna y **12/12 botones** en la pantalla superior. En la inferior se ven **5/5 puntos**, «PRUEBA COMPLETA» y «LÁPIZ EN ESPERA» con la última posición X 035, Y 052. El resultado coincide con el estado final esperado. La fotografía se mantiene fuera del repositorio público.
+
+**Alcance.** Se verificaron el arranque de Foundation, ambas pantallas y la detección de los controles en una sesión. Falta documentar la serie de tres arranques en frío de la [guía de Wood](prueba-wood.md). El bloqueo previo en «Cargando…» con juegos sigue abierto. Esta prueba no evalúa guardado, rendimiento sostenido ni estabilidad de la alimentación. El registro actualiza solo la documentación y conserva el ejecutable de la solicitud #2.
 
 ## 30 de diciembre de 2026 · 0.2.1 Contrato compartido
 
