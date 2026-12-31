@@ -1,8 +1,14 @@
 # NyxDS · Nintendo DS Custom Launcher
 
-Biblioteca personal para Nintendo DSi XL con R4 y editor local para Windows. Al abrir NyxDS se entra a los juegos. La organización física de la tarjeta queda en segundo plano.
+Biblioteca personal en desarrollo para Nintendo DSi XL con R4 y editor local para Windows.
 
-**0.2.1 · Catálogo v1 en PC.** Companion y el núcleo C++17 comparten las reglas de importación. Aún no hay ejecutable para DS, sincronización automática ni pruebas de NyxDS en consola.
+**0.3 · Foundation.** El primer `NyxDS.nds` es un diagnóstico de dos pantallas. Permite probar los 12 botones y cinco zonas del panel táctil. Todavía no lee el catálogo en la consola ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
+
+## Probar NyxDS.nds
+
+Abre [las compilaciones de Foundation](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml), elige una ejecución correcta de `main` y descarga **NyxDS-0.3-Foundation** de la sección Artifacts. Extrae el ZIP. Incluye el ejecutable, la guía de prueba, los avisos de las bibliotecas y las capturas inicial y final de melonDS. Los paquetes se conservan 30 días.
+
+Abre el ejecutable en melonDS o sigue la [prueba de control en Wood](docs/prueba-wood.md). En el emulador asigna los botones en la configuración de entrada y usa el ratón en la pantalla inferior. La prueba termina con **12/12**, **5/5** y **PRUEBA COMPLETA**. El estado se pierde al cerrar.
 
 ## Probar Companion
 
@@ -17,6 +23,18 @@ Los archivos de juego y las partidas quedan intactos. La aplicación actual no i
 - [Interfaz y personalización](docs/diseno.md)
 - [Entregas y bitácora](docs/avance.md)
 
+### Compilar para Nintendo DS
+
+En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. El archivo generado es `platform/nds/build/NyxDS.nds`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
+
+```powershell
+$image = "devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5"
+docker pull $image
+docker run --rm --network none -v "${PWD}/platform/nds:/src" -w /src $image make clean all
+```
+
+[Foundation en GitHub Actions](.github/workflows/foundation.yml) repite la compilación limpia, compara los archivos byte a byte y prueba el segundo en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
+
 ### Compilar y probar en PC
 
 Desde la raíz, con CMake 3.16 o posterior, un compilador C++17 y Node.js 20 o posterior, ejecuta lo siguiente. Para generadores con varias configuraciones se selecciona Release.
@@ -29,7 +47,7 @@ ctest -C Release --output-on-failure
 cd ..
 ```
 
-CTest ejecuta el lector nativo, la simulación de Companion y la comparación de ambos con los mismos bytes. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
+CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
 
 Para comprobar además la selección de carpeta, descarga y reimportación en un navegador real, ejecuta desde la raíz en un entorno virtual de Python.
 

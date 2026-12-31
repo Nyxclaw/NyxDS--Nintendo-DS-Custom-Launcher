@@ -18,6 +18,14 @@ NyxDS será una aplicación homebrew NyxDS.nds lanzada inicialmente desde Wood. 
 
 Una sola escena activa. Cada cuadro recoge entrada, traduce acciones, avanza trabajo acotado y actualiza gráficos al sincronizar la pantalla. Escanear por lotes. Conservar solo filas visibles, claves e índices compactos. Cargar una portada a la vez. Objetivo de 60 FPS y 4 MiB de RAM de diseño en modo DS. Medir tiempo por cuadro y memoria máxima con 1, 100 y 1 000 entradas. Si se excede el presupuesto, retirar fondos y animaciones antes de sacrificar entrada o legibilidad.
 
+### Foundation 0.3 · Superficies y entrada
+
+`platform/nds/main.cpp` configura el motor principal arriba y el secundario abajo. Cada uno usa un fondo BG3 de 256 × 256 píxeles de 16 bits. Los bancos A y C reservan 128 KiB de VRAM cada uno. Solo se dibujan las 192 filas visibles. La aplicación no duplica esas superficies en RAM principal. El adaptador espera el inicio del borrado vertical, lee las teclas y traduce los datos del lápiz a coordenadas de pantalla.
+
+`display.cpp` contiene una escena de diagnóstico independiente del catálogo. Conserva por separado los botones pulsados, los ya comprobados y los puntos alcanzados. Al soltar el lápiz mantiene la última posición y retira la cruz. El paisaje se dibuja al iniciar. Después solo se actualizan los botones, cifras y regiones del panel que cambian. La rutina de dibujo usa escrituras de 16 bits y se prueba en PC con dos arreglos equivalentes.
+
+Los contadores y el tipo de letra de esta prueba son específicos del diagnóstico. La tipografía completa, el foco de navegación y la medición de cuadros pertenecen a Eclipse. El diagnóstico no inicializa un explorador ni escribe en la tarjeta.
+
 ## Catálogo v1
 
 Destino futuro /NyxDS/catalog.tsv. UTF-8 sin BOM, LF o CRLF, cabecera exacta de tres campos NyxDS-v1, star, hidden separados por tabulador. Cada fila lleva ruta relativa, favorito y oculto. Indicadores ASCII 0 o 1. Ocultar prevalece sin borrar favorito. Ejemplo sintético con tabuladores reales.

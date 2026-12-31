@@ -1,0 +1,77 @@
+name: Foundation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  nds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compilar dos veces con devkitARM
+        run: |
+          image=devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
+          docker pull "$image"
+          docker run --rm --network none -v "$PWD/platform/nds:/src" -w /src "$image" sh -ec '
+            dkp-pacman -Q devkitARM libnds calico ndstool
+            export PATH="$DEVKITARM/bin:$PATH"
+            arm-none-eabi-g++ --version
+            make --version
+            make clean all
+            cp build/NyxDS.nds /tmp/first.nds
+            make clean all
+            cmp /tmp/first.nds build/NyxDS.nds
+            arm-none-eabi-size build/NyxDS.elf
+            sha256sum build/NyxDS.nds
+          '
+      - name: Preparar melonDS 1.1
+        run: |
+          curl -fL --max-time 60 --retry 2 https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-x86_64.zip -o "$RUNNER_TEMP/melon.zip"
+          cd "$RUNNER_TEMP"
+          echo 'bf377420a2e95f2cd2cdda17d5372b51c2534f858b038db9ec6d129554875124  melon.zip' | sha256sum -c -
+          unzip melon.zip
+          chmod +x ./*.AppImage
+          ./*.AppImage --appimage-extract > /dev/null
+      - name: Preparar pantalla virtual y bibliotecas de Qt
+        timeout-minutes: 3
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=12 -o Acquire::https::Timeout=12 update -qq
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=12 install -y --no-install-recommends xvfb xauth xdotool python3-pil \
+            libxcb-cursor0 libegl1 libopengl0 libglx0 libgl1 libgl1-mesa-dri libegl-mesa0 libxkbcommon-x11-0 \
+            libx11-xcb1 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-randr0 libxcb-render-util0 libxrender1 libasound2t64 libpulse0 libdbus-1-3 \
+            libxrandr2 libxcursor1 libxi6 libxext6 libxss1 libxfixes3 libwayland-client0 libvulkan1
+          ldd "$RUNNER_TEMP/squashfs-root/AppRun"
+      - name: Probar las dos pantallas y los controles en melonDS
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O2 -Iplatform/nds tests/display_test.cpp platform/nds/display.cpp -o build/display_test
+          cd build
+          ./display_test --frames
+          # melonDS checks that a save could be created next to the ROM.
+          # Keep its temporary files outside the root-owned compiler output.
+          cp ../platform/nds/build/NyxDS.nds NyxDS.nds
+          xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS.nds
+          cmp NyxDS.nds ../platform/nds/build/NyxDS.nds
+          mkdir entrega
+          cp ../platform/nds/build/NyxDS.nds ../platform/nds/NOTICES.txt ../docs/prueba-wood.md inicio.png completo.png entrega/
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: diagnostico-melonds
+          path: build/failure.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyxDS-0.3-Foundation
+          path: build/entrega/
+          if-no-files-found: error
+          retention-days: 30

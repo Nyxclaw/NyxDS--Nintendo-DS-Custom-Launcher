@@ -1,8 +1,8 @@
 # Plan y bitácora
 
-## Siguiente tarea · 0.3 Foundation
+## Siguiente tarea · 0.4 Eclipse
 
-Preparar `platform/nds/` con devkitARM, libnds y Make. Registrar versiones y repetir una compilación limpia de NyxDS.nds. Mostrar una superficie distinta en cada pantalla e indicar botones y coordenadas del lápiz. Comprobar en melonDS y documentar la prueba de control para Wood por separado. Mantener las pruebas del núcleo en PC.
+Implementar la biblioteca sintética de cinco filas, la selección y la ficha en las dos pantallas. Separar navegación de entrada y dibujo. Probar botones y lápiz en melonDS, quitar el último favorito, volver a Todos, abrir una ficha distinta y regresar a la misma posición. Comparar capturas de 256 × 192 y medir cuadros. Mantener Foundation como prueba de control independiente. Falta la comprobación física de la R4.
 
 ## Secuencia y aceptación
 
@@ -16,6 +16,28 @@ Preparar `platform/nds/` con devkitARM, libnds y Make. Registrar versiones y rep
 | 0.8 Veil | Tema alternativo, cuadrícula, colecciones, contraste y recuperación ante tema inválido |
 | 0.9 Chronicle | Historial fiable. Sesiones incompletas excluidas. Duración opcional según pruebas |
 | 1.0 | Instalación limpia, actualización y reversión en DSi XL. Pruebas prolongadas y verificación de que partidas y Wood quedan intactos |
+
+## 31 de diciembre de 2026 · 0.3 Foundation
+
+**Implementación.** `platform/nds/Makefile` compila el diagnóstico. `main.cpp` conecta libnds con `display.hpp` y `display.cpp`. La pantalla superior conserva las pulsaciones detectadas y marca los botones mantenidos. La inferior permite comprobar el lápiz, ver las coordenadas y acertar cinco objetivos. El paisaje y las letras se dibujan desde código propio. Los avisos de libnds y Calico se incluyen en `NOTICES.txt`.
+
+**PC.** En Windows con GCC 15.2.0 y Node.js 26.14.0 pasaron las pruebas locales de 0.2.1 y la prueba de pantallas. En Ubuntu 24.04 con CMake 3.31.6, GCC 13.3.0 y Node.js 22.23.5 pasaron 4/4 pruebas de CTest y la de Companion en Chromium 145.0.7632.6. `tests/display_test.cpp` compara cada cambio parcial con el redibujo completo, incluidas pulsación, liberación, arrastre, coordenadas fuera de rango y bordes.
+
+```powershell
+New-Item -ItemType Directory -Force build
+g++.exe -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Iplatform/nds platform/nds/display.cpp tests/display_test.cpp -o build/display_test.exe
+Push-Location build
+.\display_test.exe --frames
+Pop-Location
+```
+
+**Compilación DS.** El flujo `.github/workflows/foundation.yml` fija la imagen de devkitPro por digest. Entorno verificado con devkitARM r68-1, GCC ARM 16.1.0, libnds 2.0.2-1, Calico 1.2.0-1, ndstool 2.3.1-1 y GNU Make 4.3. Dos ejecuciones de `make clean all` generaron archivos idénticos según `cmp`. La primera consulta del compilador falló porque faltaba `$DEVKITARM/bin` en PATH. La compilación y las instrucciones reproducibles están en el README.
+
+**Emulador.** [Prueba de Foundation en melonDS 1.1](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/52991047597) aprobada. `tests/melonds.py` ejecutó el binario compilado bajo Xvfb y comprobó ambas pantallas de 256 × 192, 12 pulsaciones con sus liberaciones, cinco contactos y el mensaje final. La comparación admite una diferencia de hasta 9 niveles por canal por la conversión del color. Al final se comprueba que los dos valores de posición cambien, sin exigir cifras idénticas tras el redondeo del emulador. SHA-256 del ejecutable probado en esa ejecución de referencia: `1a497e97c6d563784ea46c7dc73d64809d8aa4a62a081db7ce540e1f103e7785`.
+
+**Incidencias resueltas.** Se añadieron EGL y OpenGL al entorno virtual, se separó la copia temporal de la carpeta de compilación para la comprobación de permisos de guardado de melonDS y se declaró la tabla TOML de la instancia antes de sus secciones. La comparación de imágenes detectó cambios en los reflejos del agua. Dos llamadas al generador de números dentro de una misma expresión se evaluaban en orden distinto en ARM y PC. Ahora se calcula primero la longitud y después la posición. Se conservó la comparación de pantalla completa.
+
+**DSi XL y R4.** Prueba pendiente. Ver [guía de Wood](prueba-wood.md) para las tres rondas y la reversión. El diagnóstico no evalúa ejecución de juegos, guardado, rendimiento sostenido ni estabilidad de la alimentación. El bloqueo previo en «Cargando…» sigue abierto. Para volver al código anterior, revertir la integración de la solicitud #2.
 
 ## 30 de diciembre de 2026 · 0.2.1 Contrato compartido
 
