@@ -120,6 +120,8 @@ def exercise():
     print(f'ARM: {frames} frames, {updates} actions, peak {peak} us, {over} over 16.67 ms')
     if not (frames >= updates >= 15 and peak > 0 and over <= frames):
         raise RuntimeError('Invalid frame counters')
+    if over or peak > 16666:
+        raise RuntimeError('Frame budget exceeded in the Eclipse navigation test')
     tap(50, 178, 'all')
     print('PASS: buttons, stylus, drag, empty favorites, card and return')
 

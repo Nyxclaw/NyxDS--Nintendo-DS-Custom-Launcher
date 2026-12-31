@@ -26,6 +26,16 @@ Una sola escena activa. Cada cuadro recoge entrada, traduce acciones, avanza tra
 
 Los contadores y el tipo de letra de esta prueba son específicos del diagnóstico. La tipografía completa, el foco de navegación y la medición de cuadros pertenecen a Eclipse. El diagnóstico no inicializa un explorador ni escribe en la tarjeta.
 
+### Eclipse 0.4 · Biblioteca de muestra
+
+`core/library.cpp` toma un inventario en orden de presentación y espacio para un índice entero por juego. Mantiene un cursor y la primera fila visible por colección. Cambiar de colección o quitar un favorito de la lista filtrada reconstruye los índices. Mover el foco y consultar una fila cuestan tiempo constante. Si se elimina el favorito de una ficha filtrada, se cierra la ficha y se selecciona el vecino válido. La biblioteca vacía no tiene entrada seleccionada.
+
+`platform/nds/demo.hpp` contiene solo doce nombres ficticios. El orden de esta muestra es fijo. Al incorporar el lector de catálogo, mantener aparte el inventario ordenado por bytes que requiere la importación. Las etiquetas de dos cifras y la composición de los títulos de 0.4 se diseñaron para la muestra. Adaptar ambas a nombres largos e inventarios mayores en Archive.
+
+`controls.cpp` convierte entradas en acciones del núcleo. Las direcciones repiten tras 20 cuadros y luego cada cinco. Al soltar el lápiz se acepta el toque solo si se mantuvo dentro de seis píxeles del origen en ambos ejes. Un arrastre desplaza una fila por cada 28 píxeles verticales. `eclipse.cpp` conserva una vista de cinco rutas y sus indicadores para comparar con el estado anterior. El dibujo reutiliza los glifos de Foundation y añade minúsculas y acentos. El reloj viene de la consola. En DS, los rectángulos de al menos 64 píxeles de ancho se rellenan por DMA con el canal 3 de libnds. Una banda de pantalla completa necesita una sola transferencia. Los glifos y trazos cortos mantienen las escrituras directas de 16 bits. En PC se conserva el dibujo directo como referencia.
+
+`eclipse_main.cpp` mide con los ticks de Calico desde la lectura de entrada hasta el final del dibujo, después de la espera vertical. START muestra los cuadros medidos, los que recibieron una acción, el máximo en microsegundos y cuántos superaron 16 666 µs. Se excluyen el arranque y la estancia en este panel. Los tiempos no miden la frecuencia de presentación del emulador ni la autonomía en una DSi XL.
+
 ## Catálogo v1
 
 Destino futuro /NyxDS/catalog.tsv. UTF-8 sin BOM, LF o CRLF, cabecera exacta de tres campos NyxDS-v1, star, hidden separados por tabulador. Cada fila lleva ruta relativa, favorito y oculto. Indicadores ASCII 0 o 1. Ocultar prevalece sin borrar favorito. Ejemplo sintético con tabuladores reales.

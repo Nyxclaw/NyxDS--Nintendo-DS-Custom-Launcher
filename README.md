@@ -2,13 +2,26 @@
 
 Biblioteca personal en desarrollo para Nintendo DSi XL con R4 y editor local para Windows.
 
-**0.3 · Foundation.** El primer `NyxDS.nds` completó una [prueba en una DSi XL real](docs/avance.md) el 31 de diciembre de 2026. Ambas pantallas mostraron el diagnóstico y se registraron 12/12 botones y 5/5 puntos táctiles. Todavía no lee el catálogo en la consola ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
+**0.4 · Eclipse.** Explora doce títulos ficticios en las dos pantallas, abre una ficha y marca favoritos con la cruceta o el lápiz. La selección y las estrellas se conservan durante la sesión. Esta versión no lee la microSD ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
 
-## Probar NyxDS.nds
+## Probar Eclipse
 
-Abre [las compilaciones de Foundation](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml), elige una ejecución correcta de `main` y descarga **NyxDS-0.3-Foundation** de la sección Artifacts. Extrae el ZIP. Incluye el ejecutable, la guía de prueba, los avisos de las bibliotecas y las capturas inicial y final de melonDS. Los paquetes se conservan 30 días.
+En [las compilaciones de Nintendo DS](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml), abre una ejecución correcta de `main` y descarga **NyxDS-0.4-Eclipse** desde Artifacts. GitHub puede pedir iniciar sesión. El ZIP incluye `NyxDS-Eclipse.nds`, capturas de melonDS, los avisos y la [guía para DSi XL](docs/prueba-eclipse.md). Los paquetes se conservan 30 días.
 
-Abre el ejecutable en melonDS o sigue la [prueba de control en Wood](docs/prueba-wood.md). En el emulador asigna los botones en la configuración de entrada y usa el ratón en la pantalla inferior. La prueba termina con **12/12**, **5/5** y **PRUEBA COMPLETA**. El estado se pierde al cerrar.
+| Acción | Botones | Pantalla inferior |
+|---|---|---|
+| Mover la selección | Arriba y abajo, izquierda y derecha por página | Arrastrar la lista |
+| Cambiar entre Todos y Favoritos | L o R | Tocar la pestaña |
+| Abrir una ficha | A | Tocar una fila |
+| Volver | B | Tocar Volver |
+| Marcar o quitar favorito | X | Tocar la acción inferior derecha |
+| Consultar tiempos de cuadro | START | Tocar START |
+
+Al quitar el último favorito, pulsa B o toca **Volver a Todos**. La búsqueda y el inventario real están previstos para Archive 0.5.
+
+## Probar Foundation por separado
+
+El diagnóstico 0.3 completó una [prueba en una DSi XL real](docs/avance.md) el 31 de diciembre de 2026. Para repetirla, descarga **NyxDS-0.3-Foundation** de la misma ejecución. Abre el ejecutable en melonDS o sigue la [prueba de control en Wood](docs/prueba-wood.md). En el emulador asigna los botones en la configuración de entrada y usa el ratón en la pantalla inferior. La prueba termina con **12/12**, **5/5** y **PRUEBA COMPLETA**. El estado se pierde al cerrar.
 
 ## Probar Companion
 
@@ -25,15 +38,15 @@ Los archivos de juego y las partidas quedan intactos. La aplicación actual no i
 
 ### Compilar para Nintendo DS
 
-En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. El archivo generado es `platform/nds/build/NyxDS.nds`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
+En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. La carpeta `platform/nds/build/` contendrá `NyxDS-Eclipse.nds` y `NyxDS.nds` (Foundation). Para generar solo uno, sustituye `all` por `eclipse` o `foundation`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
 
 ```powershell
 $image = "devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5"
 docker pull $image
-docker run --rm --network none -v "${PWD}/platform/nds:/src" -w /src $image make clean all
+docker run --rm --network none -v "${PWD}:/src" -w /src/platform/nds $image make clean all
 ```
 
-[Foundation en GitHub Actions](.github/workflows/foundation.yml) repite la compilación limpia, compara los archivos byte a byte y prueba el segundo en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
+[El flujo de Nintendo DS](.github/workflows/foundation.yml) compila cada destino por separado, repite la compilación conjunta, compara los archivos byte a byte y prueba ambos en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
 
 ### Compilar y probar en PC
 
@@ -47,7 +60,7 @@ ctest -C Release --output-on-failure
 cd ..
 ```
 
-CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
+CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para guardar los estados de las pantallas a 256 × 192, ejecuta `./eclipse_test --frames` dentro de `build` con un generador de configuración única. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
 
 Para comprobar además la selección de carpeta, descarga y reimportación en un navegador real, ejecuta desde la raíz en un entorno virtual de Python.
 
