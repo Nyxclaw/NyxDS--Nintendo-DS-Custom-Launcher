@@ -1,0 +1,67 @@
+<!doctype html><html lang=es><meta charset=utf-8><title>NyxDS · Companion</title>
+<style>
+body{background:#090b16;color:#edf0ff;font:16px system-ui;margin:6vh auto;width:min(94%,960px)}h1{font-size:36px;letter-spacing:-1px}small,b{color:#a9a2ff}p{color:#a5aecb}button,label,input,select{background:#1c223c;color:inherit;border:1px solid #363e60;border-radius:9px;padding:10px;font:inherit;cursor:pointer}label,button{display:inline-block;margin:4px}label:first-of-type{background:#c3afff;color:#19132e;font-weight:bold}label input{display:none}input[type=search]{width:55%;cursor:text}article{display:flex;align-items:center;border-bottom:1px solid #272d44;padding:10px 0}article div{flex:1;overflow-wrap:anywhere}small{display:block}button:hover,label:hover{border-color:#93dbff}[hidden]{display:none}button:disabled{opacity:.5}footer{margin-top:30px;color:#97a6c9}
+</style>
+<b>☾　NYXDS　 /　 COMPANION　 0.2 α</b><h1>Mi biblioteca</h1>
+<p>Elige la carpeta Juegos de tu microSD. Todo se procesa en esta ventana.</p>
+<label>Abrir Juegos<input id=folder type=file webkitdirectory multiple></label>
+<label>Importar catálogo<input id=restore type=file accept=".tsv"></label>
+<button id=save disabled>Exportar catálogo ↓</button>
+<p id=status role=status>Sin carpeta seleccionada</p>
+<input id=query type=search placeholder="Buscar por título o carpeta" aria-label="Buscar">
+<select id=view aria-label="Vista"><option>Biblioteca</option><option>Favoritos</option><option>Ocultos</option></select>
+<section id=list></section><button id=more hidden>Ver más</button>
+<footer>Los cambios duran hasta cerrar o cambiar de carpeta. Exporta antes de salir. El catálogo es para la futura versión nativa de NyxDS.</footer>
+<script>
+const el=id=>document.getElementById(id)
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+let games=[],limit=40
+function render(){
+ const mode=el('view').selectedIndex, q=fold(el('query').value.trim())
+ const rows=games.filter(g=>g.hidden===(mode===2)&&(mode!==1||g.star)&&fold(g.path).includes(q))
+ el('list').replaceChildren()
+ el('status').textContent=rows.length+' resultados · '+games.length+' juegos en total'
+ el('more').hidden=rows.length<=limit
+ el('save').disabled=!games.length
+ for(const g of rows.slice(0,limit)){
+  const row=document.createElement('article'), info=document.createElement('div'),path=document.createElement('small')
+  info.textContent=g.path.split('/').pop().slice(0,-4)
+  path.textContent=g.path
+  info.append(path);row.append(info)
+  for(const [key,title] of [['star',g.star?'★ Favorito':'☆ Favorito'],['hidden',g.hidden?'Mostrar':'Ocultar']]){
+   const btn=document.createElement('button')
+   btn.textContent=title;btn.onclick=()=>{g[key]=!g[key];render()};row.append(btn)
+  }
+  el('list').append(row)
+ }
+}
+el('folder').onchange=e=>{
+ const files=Array.from(e.target.files);e.target.value=''
+ if(!files.length)return
+ if(files[0].webkitRelativePath.split('/')[0].toLowerCase()!=='juegos')return alert('Selecciona directamente la carpeta Juegos.')
+ if(games.length&&!confirm('Abrir otra carpeta reemplaza los cambios de esta sesión. ¿Continuar?'))return
+ games=files.filter(f=>/\.nds$/i.test(f.name)).map(f=>({path:f.webkitRelativePath,star:false,hidden:false})).sort((a,b)=>a.path.localeCompare(b.path,'es',{numeric:true}))
+ el('query').value='';el('view').selectedIndex=0;limit=40;render()
+}
+el('query').oninput=el('view').onchange=()=>{limit=40;render()}
+el('more').onclick=()=>{limit+=40;render()}
+const header='NyxDS-v1\tstar\thidden'
+el('save').onclick=()=>{
+ const data=[header,...games.map(g=>[g.path,+g.star,+g.hidden].join('\t'))].join('\n')+'\n'
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/tab-separated-values'}))
+ a.download='catalog.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+el('restore').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ if(!games.length)return alert('Abre Juegos primero.')
+ const current=games
+ const lines=(await file.text()).replace(/\r/g,'').trimEnd().split('\n')
+ if(current!==games)return
+ if(lines.shift()!==header||lines.some(l=>!/^juegos\/[^\t]+\.nds\t[01]\t[01]$/i.test(l)))return alert('Catálogo inválido.')
+ const prefs=new Map(lines.map(l=>{const [p,s,h]=l.split('\t');return [p,{star:s==='1',hidden:h==='1'}]}))
+ let count=0
+ for(const g of games)if(prefs.has(g.path)){Object.assign(g,prefs.get(g.path));count++}
+ render();el('status').textContent+=' · '+count+' coincidencias importadas'
+}
+</script></html>
