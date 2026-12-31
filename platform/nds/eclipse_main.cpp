@@ -45,6 +45,8 @@ int main() {
     nyx::Library library(games.data(), count, indices);
     Controls controls;
     Metrics metrics;
+    // Calico only starts its monotonic timer automatically for scheduled tasks.
+    tickInit();
     auto view = snapshot(library, clockMinutes(), false);
     draw(top, bottom, view, metrics);
     int clockDelay = 60;
