@@ -93,7 +93,11 @@ def exercise():
         if drag_to is not None:
             xdo('mousemove', x+tx, y+192+drag_to)
             time.sleep(0.12)
-        xdo('mouseup', '1', 'mousemove', 0, 0)
+        # Scrolling is visible while held. Let the DS sample the release
+        # before moving the pointer or starting another contact.
+        xdo('mouseup', '1')
+        time.sleep(0.12)
+        xdo('mousemove', 0, 0)
         check(state)
 
     press('Right', 'page')
