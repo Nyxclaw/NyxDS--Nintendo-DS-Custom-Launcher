@@ -1,7 +1,7 @@
 name: Contrato de catálogo
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -10,13 +10,13 @@ permissions:
 
 jobs:
   pc:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Compilar y comparar los lectores
@@ -32,6 +32,6 @@ jobs:
         run: |
           python3 -m venv ../build/venv
           source ../build/venv/bin/activate
-          python -m pip install playwright==1.52.0
+          python -m pip install playwright==1.58.0
           python -m playwright install chromium
           python test.py
