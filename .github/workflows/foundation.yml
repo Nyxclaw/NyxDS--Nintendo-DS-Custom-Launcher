@@ -1,0 +1,52 @@
+name: Foundation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  nds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compilar dos veces con devkitARM
+        run: |
+          image=devkitpro/devkitarm:latest
+          docker pull "$image"
+          docker run --rm --network none -v "$PWD/platform/nds:/src" -w /src "$image" sh -ec '
+            dkp-pacman -Q devkitARM libnds calico ndstool
+            arm-none-eabi-g++ --version
+            make --version
+            make clean all
+            cp build/NyxDS.nds /tmp/first.nds
+            make clean all
+            cmp /tmp/first.nds build/NyxDS.nds
+            arm-none-eabi-size build/NyxDS.elf
+            sha256sum build/NyxDS.nds
+          '
+      - name: Preparar melonDS 1.1
+        run: |
+          curl -fL --retry 3 https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-x86_64.zip -o "$RUNNER_TEMP/melon.zip"
+          cd "$RUNNER_TEMP"
+          echo 'bf377420a2e95f2cd2cdda17d5372b51c2534f858b038db9ec6d129554875124  melon.zip' | sha256sum -c -
+          unzip melon.zip
+          chmod +x ./*.AppImage
+          ./*.AppImage --appimage-extract > /dev/null
+          ls -l squashfs-root/usr/bin
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xdotool python3-pil libxcb-cursor0
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyxDS-0.3-Foundation
+          path: |
+            platform/nds/build/NyxDS.nds
+            platform/nds/NOTICES.txt
+          if-no-files-found: error
+          retention-days: 30
