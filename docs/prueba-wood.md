@@ -1,6 +1,8 @@
 # NyxDS 0.3 · Prueba de control en DSi XL
 
-**Estado físico pendiente.** La prueba comprueba arranque e interacción desde Wood. No ejecuta juegos, no guarda resultados ni instala un menú. La SD lateral de la DSi queda fuera de la prueba.
+**Primera prueba física superada el 31 de diciembre de 2026.** Foundation registró 12/12 botones y 5/5 puntos en una DSi XL. La [bitácora](avance.md) recoge el resultado de esa sesión. La serie de arranques en frío se registra por separado.
+
+El diagnóstico no ejecuta juegos, no guarda resultados ni instala un menú. La SD lateral de la DSi queda fuera de la prueba.
 
 ## Preparación
 
@@ -15,7 +17,9 @@
 3. Toca cada círculo y arrastra el lápiz. Comprueba que la cruz sigue al lápiz en el área de puntos. Las coordenadas cambian y se conserva la última posición al soltar. Cada acierto deja una marca verde. El orden es libre.
 4. Espera **12 / 12**, **5 / 5** y **PRUEBA COMPLETA**. Apaga la consola. Esta versión permanece en el diagnóstico y no ofrece retorno por software a Wood.
 
-Haz tres arranques en frío si el primero es estable. Si la consola se apaga sola, detén la prueba y registra el síntoma por separado. Si queda en «Cargando…», anota si ocurrió antes de aparecer la luna. Un bloqueo no identifica por sí solo el componente responsable.
+## Repetibilidad del arranque
+
+La foto confirma el resultado de una sesión, pero no indica si comenzó con la consola apagada. Usa esta tabla para registrar tres arranques en frío. Si la consola se apaga sola, detén la prueba y registra el síntoma por separado. Si queda en «Cargando…», anota si ocurrió antes de aparecer la luna. Un bloqueo no identifica por sí solo el componente responsable.
 
 | Intento | ¿Apareció la luna? | Botones | Puntos | Incidencia y pantalla |
 |---|---|---|---|---|
