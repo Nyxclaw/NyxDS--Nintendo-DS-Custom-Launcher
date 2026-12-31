@@ -1,6 +1,9 @@
 #include "eclipse.hpp"
 #include "font.hpp"
 #include <algorithm>
+#ifdef __NDS__
+#include <nds/dma.h>
+#endif
 
 namespace eclipse {
 using std::string_view;
@@ -30,6 +33,19 @@ constexpr Pixel night = rgb(0x080810), panel = rgb(0x101426), line = rgb(0x2c305
     lilac = rgb(0xb49aff), plum = rgb(0x322858), gold = rgb(0xffd78a);
 
 void rect(Surface s, int x, int y, int w, int h, Pixel color) {
+#ifdef __NDS__
+    // A full-width band is contiguous in VRAM. Short strokes and glyphs
+    // cost less as direct writes than setting up a transfer for each one.
+    if (w >= 64) {
+        auto* dst = const_cast<Pixel*>(s) + y*width + x;
+        if (w == width) {
+            dmaFillWords(color | (unsigned(color) << 16), dst, w*h*sizeof(Pixel));
+        } else {
+            for (int j = 0; j < h; ++j) dmaFillHalfWords(color, dst+j*width, w*sizeof(Pixel));
+        }
+        return;
+    }
+#endif
     for (int j = y; j < y+h; ++j)
         for (int i = x; i < x+w; ++i) s[j*width+i] = color;
 }
