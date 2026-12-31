@@ -56,7 +56,11 @@ jobs:
           g++ -std=c++17 -O2 -Iplatform/nds tests/display_test.cpp platform/nds/display.cpp -o build/display_test
           cd build
           ./display_test --frames
-          xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" ../platform/nds/build/NyxDS.nds
+          # melonDS checks that a save could be created next to the ROM.
+          # Keep its temporary files outside the root-owned compiler output.
+          cp ../platform/nds/build/NyxDS.nds NyxDS.nds
+          xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS.nds
+          cmp NyxDS.nds ../platform/nds/build/NyxDS.nds
           mkdir entrega
           cp ../platform/nds/build/NyxDS.nds ../platform/nds/NOTICES.txt ../docs/prueba-wood.md inicio.png completo.png entrega/
       - uses: actions/upload-artifact@v6

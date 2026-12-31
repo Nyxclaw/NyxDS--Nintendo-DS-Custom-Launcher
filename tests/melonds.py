@@ -119,4 +119,8 @@ if __name__ == '__main__':
     finally:
         if emu.poll() is None:
             emu.terminate()
-            emu.wait(timeout=10)
+            try:
+                emu.wait(timeout=3)
+            except sp.TimeoutExpired:
+                emu.kill()
+                emu.wait()
