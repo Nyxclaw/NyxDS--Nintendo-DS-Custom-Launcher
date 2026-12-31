@@ -25,8 +25,11 @@ jobs:
             export PATH="$DEVKITARM/bin:$PATH"
             arm-none-eabi-g++ --version
             make --version
-            make clean all
+            make clean foundation
+            test ! -e build/eclipse_main.o
             cp build/NyxDS.nds /tmp/first.nds
+            make clean eclipse
+            test ! -e build/main.o
             cp build/NyxDS-Eclipse.nds /tmp/eclipse.nds
             make clean all
             cmp /tmp/first.nds build/NyxDS.nds
