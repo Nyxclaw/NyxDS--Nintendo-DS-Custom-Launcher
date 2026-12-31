@@ -18,10 +18,11 @@ jobs:
           persist-credentials: false
       - name: Compilar dos veces con devkitARM
         run: |
-          image=devkitpro/devkitarm:latest
+          image=devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
           docker pull "$image"
           docker run --rm --network none -v "$PWD/platform/nds:/src" -w /src "$image" sh -ec '
             dkp-pacman -Q devkitARM libnds calico ndstool
+            export PATH="$DEVKITARM/bin:$PATH"
             arm-none-eabi-g++ --version
             make --version
             make clean all
@@ -32,6 +33,7 @@ jobs:
             sha256sum build/NyxDS.nds
           '
       - name: Preparar melonDS 1.1
+        if: always()
         run: |
           curl -fL --retry 3 https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-x86_64.zip -o "$RUNNER_TEMP/melon.zip"
           cd "$RUNNER_TEMP"

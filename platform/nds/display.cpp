@@ -207,6 +207,10 @@ void draw(Pixel* top, Pixel* bottom, const State& a, const State* old) {
         rect(bottom,0,166,width,26,night);
         text(bottom,9,176,a.done() ? "PRUEBA COMPLETA" :
              a.hits == 31 ? "PULSA LOS BOTONES" : "TOCA LOS CIRCULOS",a.done() ? mint : white);
+        if (a.hits != 31) {
+            rect(bottom,77,174,2,1,white);
+            rect(bottom,78,173,2,1,white);
+        }
         number(bottom,221,176,count(a.hits),1,blue);
         text(bottom,230,176,"/ 5",dim);
     }
