@@ -11,7 +11,7 @@ include $(DEVKITARM)/ds_rules
 
 ARCH := -march=armv5te -mtune=arm946e-s
 CXXFLAGS := $(ARCH) -std=gnu++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
-            -ffunction-sections -fdata-sections -DARM9 -I$(LIBNDS)/include
+            -ffunction-sections -fdata-sections -DARM9 -isystem $(LIBNDS)/include
 LD := $(CXX)
 LDFLAGS := -specs=ds_arm9.specs $(ARCH) -Wl,-Map,build/NyxDS.map
 LIBS := -lnds9
