@@ -1,8 +1,8 @@
 # Plan y bitácora
 
-## Siguiente tarea · 0.2.1 Contrato compartido
+## Siguiente tarea · 0.3 Foundation
 
-Implementar el lector de catálogo v1 en core/ y alinear el importador JS con docs/arquitectura.md. Crear fixtures comunes para acentos, CRLF, duplicados, rutas peligrosas, filas excesivas, cabecera desconocida, referencias ausentes y catálogo vacío. Validar que una fila inválida al final no aplique cambios parciales. Probar exportación JS → lectura C++ y conservar compatibilidad con el catálogo de 0.2 alfa. Añadir CMake, comandos reproducibles y pruebas con 1 000 juegos. Mantener uso local por doble clic. Este hito se cierra en PC sin esperar la R4.
+Preparar `platform/nds/` con devkitARM, libnds y Make. Registrar versiones y repetir una compilación limpia de NyxDS.nds. Mostrar una superficie distinta en cada pantalla e indicar botones y coordenadas del lápiz. Comprobar en melonDS y documentar la prueba de control para Wood por separado. Mantener las pruebas del núcleo en PC.
 
 ## Secuencia y aceptación
 
@@ -16,6 +16,28 @@ Implementar el lector de catálogo v1 en core/ y alinear el importador JS con do
 | 0.8 Veil | Tema alternativo, cuadrícula, colecciones, contraste y recuperación ante tema inválido |
 | 0.9 Chronicle | Historial fiable. Sesiones incompletas excluidas. Duración opcional según pruebas |
 | 1.0 | Instalación limpia, actualización y reversión en DSi XL. Pruebas prolongadas y verificación de que partidas y Wood quedan intactos |
+
+## 30 de diciembre de 2026 · 0.2.1 Contrato compartido
+
+**Completado en PC.** `core/catalog.hpp` y `core/catalog.cpp` validan un flujo de bytes contra un inventario ya descubierto. `companion/Companion.html` conserva el uso local y el formato de la alfa. Se comprueba el contenido antes de aplicar cambios. Una importación lenta pierde prioridad si se elige otra, se cambia de carpeta o se edita un juego.
+
+**Problema y solución.** La alfa eliminaba los retornos de carro indiscriminadamente, toleraba rutas peligrosas y podía sustituir caracteres UTF-8 inválidos. Los dos lectores ahora distinguen LF y CRLF, comprueban hasta 1 024 bytes por fila y devuelven línea y motivo. Una ruta ausente se omite, un duplicado válido conserva el último valor y una fila errónea descarta toda la importación. Se documentó el uso de memoria en `docs/arquitectura.md`.
+
+**PC local · Windows, GCC 15.2.0 y Node.js 26.14.0.** Pasaron la simulación de Companion con 1 002 juegos, las lecturas en bloques de 1 a 64 bytes con fallos de E/S, los 37 casos comunes y el intercambio con 1, 100 y 1 000 juegos. Se comprobó además que el HTML de la revisión 26286c6 exporta dos rutas sintéticas que ambos lectores actuales importan con sus indicadores intactos.
+
+```powershell
+New-Item -ItemType Directory -Force build
+g++.exe -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-rtti -fno-exceptions -Icore core/catalog.cpp tests/catalog_test.cpp -o build/catalog_test.exe
+.\build\catalog_test.exe
+Push-Location companion
+node test.cjs
+Pop-Location
+node tests/contract.cjs build/catalog_test.exe
+```
+
+**Compilación y navegador · [ejecución de GitHub Actions](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/52909084521).** CMake 3.31.6, GCC 13.3.0, Node.js 22.23.5 y CTest 3/3 en Ubuntu 24.04. `companion/test.py` pasó en Chromium 145.0.7632.6 con Playwright 1.58.0. Se verificaron selección, búsqueda, favoritos, ocultos, descarga, reimportación, rechazo en línea 3 y contenido intacto de los archivos sintéticos. Edge local no inició y faltaba CMake en Windows. La primera ejecución remota falló al instalar Chromium en Ubuntu 26.04 con Playwright 1.52.0. Se fijaron las versiones reproducibles en `.github/workflows/contract.yml`. Ver comandos de CMake y navegador en README.
+
+**Límites y reversión.** Emulador y DSi XL sin ejecutar. El lector no enumera la tarjeta ni lanza archivos. No se modificaron Wood, la microSD ni partidas reales. Para volver al editor anterior, abrir el HTML de 26286c6 y cargar el catálogo respaldado en una sesión nueva. Para revertir el código integrado, revertir el merge de la solicitud #1.
 
 ## 30 de diciembre de 2026 · 0.2 alfa
 
