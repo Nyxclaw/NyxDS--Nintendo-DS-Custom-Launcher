@@ -11,7 +11,7 @@ constexpr int searchX = 158, infoX = 226, queryLimit = 24;
 struct Editor {
     char text[queryLimit+1]{};
     int selected = 0;
-    bool active = false, noInitial = false;
+    bool active = false, noInitial = false, busy = false;
 };
 
 class Controls {

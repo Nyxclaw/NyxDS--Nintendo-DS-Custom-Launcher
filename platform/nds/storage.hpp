@@ -14,6 +14,7 @@ enum class Status { ready, scanning, noCard, noFolder, incomplete };
 struct Inventory {
     nyx::Game games[capacity];
     int order[capacity], visible[capacity];
+    std::uint8_t matches[capacity];
     char names[capacity * (pathLimit+1)];
     int count = 0, used = 0;
     Status status = Status::scanning;

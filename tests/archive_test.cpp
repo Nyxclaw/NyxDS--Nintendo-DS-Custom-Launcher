@@ -168,6 +168,12 @@ void scale(int n) {
         tap(190,12);
         for (char digit : std::to_string(n-1)) tap(241,digit == '9' ? 127 : 102);
         tap(210,180);
+        CHECK(search.filtering() == (n > 16));
+        int batches = 0;
+        while (search.filtering()) {
+            CHECK(++batches < 30);
+            search.update(Key::none,false,0,0);
+        }
         auto result = search.view(754);
         CHECK(result.count == 1 && result.focus().path == data.games[data.order[n-1]].path);
         draw(top.data(),bottom.data(),result,{});
@@ -175,6 +181,14 @@ void scale(int n) {
         result.stats = true;
         draw(top.data(),bottom.data(),result,{});
         save((label+"-stats.ppm").c_str());
+        auto press = [&](Key key) {
+            search.update(key,false,0,0);
+            search.update(Key::none,false,0,0);
+        };
+        press(Key::x); press(Key::shoulder);
+        CHECK(search.view(754).count == 1 && search.view(754).favorites);
+        press(Key::x); press(Key::b); press(Key::b);
+        CHECK(search.view(754).count == n && search.view(754).position == 0);
         draw(top.data(),bottom.data(),view,{});
     }
     const auto start = std::chrono::steady_clock::now();

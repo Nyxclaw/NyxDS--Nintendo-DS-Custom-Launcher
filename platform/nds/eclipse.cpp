@@ -339,7 +339,7 @@ void details(Surface s, const View& v) {
 void keyboard(Surface s, const Editor& e) {
     rect(s,0,0,width,height,night);
     rect(s,0,0,width,36,panel);
-    text(s,10,3,e.noInitial ? "Sin títulos con esa inicial" : "Buscar por título",blue);
+    text(s,10,3,e.busy ? "Buscando..." : e.noInitial ? "Sin títulos con esa inicial" : "Buscar por título",blue);
     text(s,10,19,e.text,white);
     rect(s,10+7*string_view(e.text).size(),29,5,1,lilac);
     for (int i = 0; i < 36; ++i) {
@@ -373,7 +373,8 @@ void performance(Surface s, const Metrics& m) {
 void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View* old) {
     upper(top,v,old);
     if (v.editor.active) {
-        if (!old || !old->editor.active || old->editor.selected != v.editor.selected ||
+        if (!old || !old->editor.active || old->editor.busy != v.editor.busy ||
+            old->editor.selected != v.editor.selected ||
             old->editor.noInitial != v.editor.noInitial || string_view(old->editor.text) != v.editor.text)
             keyboard(bottom,v.editor);
         return;

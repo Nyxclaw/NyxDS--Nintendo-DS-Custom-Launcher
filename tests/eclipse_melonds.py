@@ -119,7 +119,9 @@ def exercise():
         for digit in str(scale-1):
             tap(241, 127 if digit == '9' else 102)
         tap(210, 180, label+'-found')
-        timings(label+'-stats', 3)
+        peak, over = timings(label+'-stats', 3)
+        if over or peak > 16666:
+            raise RuntimeError('Search exceeded the frame budget for '+label)
         print('PASS: search and metrics for', scale)
         return
 
