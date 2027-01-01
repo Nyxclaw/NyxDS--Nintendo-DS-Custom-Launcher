@@ -2,9 +2,22 @@
 
 Biblioteca personal en desarrollo para Nintendo DSi XL con R4 y editor local para Windows.
 
-**0.4 · Eclipse.** Explora doce títulos ficticios en las dos pantallas, abre una ficha y marca favoritos con la cruceta o el lápiz. La selección y las estrellas se conservan durante la sesión. Esta versión no lee la microSD ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
+## 0.5 · Archive
 
-## Probar Eclipse
+Archive muestra los archivos `.nds` de `/Juegos/` y sus subcarpetas en la microSD de la R4. La navegación usa solo los nombres y las rutas. Al abrir una ficha se comprueba que el archivo siga disponible. La aplicación no escribe en la tarjeta ni ejecuta juegos. Los favoritos y la posición duran hasta apagar. La importación desde Companion corresponde a Bridge 0.6.
+
+Descarga **NyxDS-0.5-Archive** desde [GitHub Actions](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml). Extrae el ZIP y copia únicamente `NyxDS-Archive.nds` a la raíz de la microSD, junto a la carpeta `Juegos`. Ábrelo desde Wood. Consulta la [guía física y de reversión](docs/prueba-archive.md).
+
+- Pulsa **Y** o toca **Buscar**. Elige letras con la cruceta y A o con el lápiz. X borra, L o R añade un espacio y Y aplica el filtro. La búsqueda admite 24 letras, números o espacios e ignora mayúsculas y tildes españolas.
+- En el teclado, **START** salta al primer resultado que empieza por la letra seleccionada. B cancela la edición. En la lista, **START** o los tres puntos muestran los tiempos por cuadro.
+- **A** abre una ficha. **B** vuelve a la misma fila. Otro B quita el filtro y restaura la posición previa. Con el lápiz puedes abrir el teclado desde el filtro y tocar **Limpiar**.
+- **X** marca favoritos en la lista o ficha. L y R alternan las colecciones. Usa izquierda y derecha para pasar de página y arriba y abajo para avanzar por filas.
+
+«Lista parcial» indica una lectura incompleta o un límite alcanzado. Se admiten hasta 1 000 juegos, 16 niveles contando Juegos y 1 020 bytes UTF-8 por ruta relativa. Si hay más de 1 000, se ordenan los primeros encontrados. Las aplicaciones de diagnóstico guardadas en Juegos también aparecen.
+
+## Probar Eclipse por separado
+
+**0.4 · Eclipse.** Nyxclaw confirmó la prueba física de esta versión en DSi XL. Explora doce títulos ficticios en las dos pantallas, abre una ficha y marca favoritos con la cruceta o el lápiz. La selección y las estrellas se conservan durante la sesión. Esta versión no lee la microSD ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
 
 En [las compilaciones de Nintendo DS](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml), abre una ejecución correcta de `main` y descarga **NyxDS-0.4-Eclipse** desde Artifacts. GitHub puede pedir iniciar sesión. El ZIP incluye `NyxDS-Eclipse.nds`, capturas de melonDS, los avisos y la [guía para DSi XL](docs/prueba-eclipse.md). Los paquetes se conservan 30 días.
 
@@ -17,7 +30,7 @@ En [las compilaciones de Nintendo DS](https://github.com/Nyxclaw/NyxDS--Nintendo
 | Marcar o quitar favorito | X | Tocar la acción inferior derecha |
 | Consultar tiempos de cuadro | START | Tocar START |
 
-Al quitar el último favorito, pulsa B o toca **Volver a Todos**. La búsqueda y el inventario real están previstos para Archive 0.5.
+Al quitar el último favorito, pulsa B o toca **Volver a Todos**.
 
 ## Probar Foundation por separado
 
@@ -38,7 +51,7 @@ Los archivos de juego y las partidas quedan intactos. La aplicación actual no i
 
 ### Compilar para Nintendo DS
 
-En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. La carpeta `platform/nds/build/` contendrá `NyxDS-Eclipse.nds` y `NyxDS.nds` (Foundation). Para generar solo uno, sustituye `all` por `eclipse` o `foundation`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
+En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. La carpeta `platform/nds/build/` contendrá `NyxDS-Archive.nds`, `NyxDS-Eclipse.nds` y `NyxDS.nds` (Foundation). Para generar solo uno, sustituye `all` por `archive`, `eclipse` o `foundation`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
 
 ```powershell
 $image = "devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5"
@@ -46,7 +59,7 @@ docker pull $image
 docker run --rm --network none -v "${PWD}:/src" -w /src/platform/nds $image make clean all
 ```
 
-[El flujo de Nintendo DS](.github/workflows/foundation.yml) compila cada destino por separado, repite la compilación conjunta, compara los archivos byte a byte y prueba ambos en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
+[El flujo de Nintendo DS](.github/workflows/foundation.yml) compila cada destino por separado, repite la compilación conjunta, compara los archivos byte a byte y prueba los tres en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
 
 ### Compilar y probar en PC
 
@@ -60,7 +73,7 @@ ctest -C Release --output-on-failure
 cd ..
 ```
 
-CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para guardar los estados de las pantallas a 256 × 192, ejecuta `./eclipse_test --frames` dentro de `build` con un generador de configuración única. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
+En macOS y Linux, CTest también comprueba con archivos temporales la exploración POSIX de Archive. En Windows esta prueba específica se omite. CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para guardar los estados de las pantallas a 256 × 192, ejecuta `./eclipse_test --frames` dentro de `build` con un generador de configuración única. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
 
 Para comprobar además la selección de carpeta, descarga y reimportación en un navegador real, ejecuta desde la raíz en un entorno virtual de Python.
 

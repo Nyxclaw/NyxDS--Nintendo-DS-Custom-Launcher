@@ -1,9 +1,14 @@
 """Check Eclipse on the actual ARM build, including its on-screen frame counters."""
 import time
+import sys
+from pathlib import Path
 from PIL import Image, ImageGrab
 from melonds import keys, matches, near, run, wait_for, xdo
 
-reference = Image.open('eclipse.ppm')
+archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
+scale = int(sys.argv[3]) if archive and len(sys.argv) > 3 else 0
+label = f'scale-{scale}' if scale else 'archive' if archive else 'eclipse'
+reference = Image.open(label+'.ppm')
 stats = Image.open('stats.ppm')
 # The host test draws 01234567 and 89000000 in the first two numeric fields.
 def glyph(frame, x, y):
@@ -65,16 +70,16 @@ def origin(screen):
 
 
 def exercise():
-    box = wait_for(origin, 'Eclipse startup mismatch', 20)
+    box = wait_for(origin, label+' startup mismatch', 25)
     x, y = box[:2]
-    print('Eclipse: two 256x192 panels at', box)
-    ImageGrab.grab().crop(box).save('eclipse.png')
+    print(label, 'two 256x192 panels at', box)
+    ImageGrab.grab().crop(box).save(label+'.png')
     xdo('mousemove', x+128, y+100, 'click', '1')
     xdo('windowfocus', xdo('search', '--onlyvisible', '--name', 'melonDS').splitlines()[-1])
 
     def check(state):
         expected = Image.open(state+'.ppm')
-        wait_for(lambda s: compare(s.crop(box), expected, state == 'stats'), state)
+        wait_for(lambda s: compare(s.crop(box), expected, state.endswith('stats')), state)
         frame = ImageGrab.grab().crop(box)
         frame.save(state+'.png')
         print('Matched:', state)
@@ -87,7 +92,7 @@ def exercise():
         xdo('keyup', key)
         return check(state)
 
-    def tap(tx, ty, state, drag_to=None):
+    def tap(tx, ty, state=None, drag_to=None):
         xdo('mousemove', x+tx, y+192+ty, 'mousedown', '1')
         time.sleep(0.12)
         if drag_to is not None:
@@ -98,7 +103,55 @@ def exercise():
         xdo('mouseup', '1')
         time.sleep(0.12)
         xdo('mousemove', 0, 0)
-        check(state)
+        if state:
+            check(state)
+
+    def timings(state, minimum):
+        frame = press('Start', state)
+        frames, updates, peak, over = [read_number(frame, 189, y, 8) for y in range(228, 301, 24)]
+        print(f'ARM {label}: {frames} frames, {updates} actions, peak {peak} us, {over} over 16.67 ms')
+        if not (frames >= updates >= minimum and peak > 0 and over <= frames):
+            raise RuntimeError('Invalid frame counters')
+        return peak, over
+
+    if scale:
+        tap(190, 12)
+        for digit in str(scale-1):
+            tap(241, 127 if digit == '9' else 102)
+        tap(210, 180, label+'-found')
+        peak, over = timings(label+'-stats', 3)
+        if over or peak > 16666:
+            raise RuntimeError('Search exceeded the frame budget for '+label)
+        print('PASS: search and metrics for', scale)
+        return
+
+    if archive:
+        def input_key(name):
+            key = chr(97+keys.index(name))
+            xdo('keydown', key)
+            time.sleep(0.1)
+            xdo('keyup', key)
+            time.sleep(0.1)
+
+        press('Right', 'a-page')
+        press('Y', 'a-keys')
+        input_key('Right')
+        input_key('A')
+        for tx, ty in [(241, 77), (70, 101)]:
+            tap(tx, ty)
+        check('a-input')
+        press('Y', 'a-filter')
+        tap(80, 37, 'a-card')
+        press('B', 'a-filter')
+        press('B', 'a-page')
+        tap(190, 12, 'a-keys')
+        for _ in range(2):
+            tap(213, 102)
+        tap(210, 180, 'a-none')
+        tap(128, 120, 'a-page')
+        timings('a-stats', 15)
+        print('PASS: DLDI, nested files, accents, buttons, taps, no matches and position')
+        return
 
     press('Right', 'page')
     press('R', 'favorite')
@@ -115,11 +168,7 @@ def exercise():
     tap(130, 12, 'newstar')
     tap(186, 178, 'empty')
     tap(131, 120, 'all')
-    frame = press('Start', 'stats')
-    frames, updates, peak, over = [read_number(frame, 189, y, 8) for y in range(228, 301, 24)]
-    print(f'ARM: {frames} frames, {updates} actions, peak {peak} us, {over} over 16.67 ms')
-    if not (frames >= updates >= 15 and peak > 0 and over <= frames):
-        raise RuntimeError('Invalid frame counters')
+    peak, over = timings('stats', 15)
     if over or peak > 16666:
         raise RuntimeError('Frame budget exceeded in the Eclipse navigation test')
     tap(50, 178, 'all')
@@ -127,4 +176,12 @@ def exercise():
 
 
 if __name__ == '__main__':
-    run(exercise)
+    config = ''
+    if archive:
+        card = Path(label if scale else 'archive-card').resolve()
+        before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
+        config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = true\n'
+                  f'FolderSync = true\nFolderPath = "{card}"\n')
+    run(exercise, config, label)
+    if archive:
+        assert before and before == {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}

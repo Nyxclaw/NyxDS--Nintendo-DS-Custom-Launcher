@@ -1,8 +1,8 @@
 # Plan y bitácora
 
-## Siguiente tarea · 0.5 Archive
+## Siguiente tarea · 0.6 Bridge
 
-Enumerar `/Juegos` y sus subcarpetas en modo de solo lectura. Separar el inventario real del orden de presentación, adaptar títulos largos y contadores, añadir búsqueda y conservar la posición al regresar. Probar 1, 100 y 1 000 entradas, la carpeta ausente o vacía y los archivos que desaparecen. Medir memoria y cuadros. Mantener la prueba de Eclipse y el diagnóstico de Foundation como controles.
+Conectar el catálogo v1 de Companion con el inventario descubierto en Archive. Probar la importación, cambiar un favorito en la DS, volver a exportar desde el PC y reiniciar. Verificar la prioridad de los cambios locales y simular una interrupción en cada etapa de escritura y recuperación. Conservar la navegación en modo de solo lectura.
 
 ## Secuencia y aceptación
 
@@ -16,6 +16,50 @@ Enumerar `/Juegos` y sus subcarpetas en modo de solo lectura. Separar el inventa
 | 0.8 Veil | Tema alternativo, cuadrícula, colecciones, contraste y recuperación ante tema inválido |
 | 0.9 Chronicle | Historial fiable. Sesiones incompletas excluidas. Duración opcional según pruebas |
 | 1.0 | Instalación limpia, actualización y reversión en DSi XL. Pruebas prolongadas y verificación de que partidas y Wood quedan intactos |
+
+## 31 de diciembre de 2026 · 0.5 Archive
+
+**Cambio.** Nuevo ejecutable `NyxDS-Archive.nds`. El adaptador de almacenamiento en `platform/nds/storage.*` lee la R4 por DLDI. `core/library.*` y `core/search.*` gestionan orden, filtros y selección sin depender de libnds. `platform/nds/keyboard.cpp`, `archive.hpp` y las vistas y controles de Eclipse incorporan el teclado, el salto por inicial y las fichas de archivos. Se actualizaron Make, CMake, el flujo de Nintendo DS, las guías y los avisos de licencias. Se mantiene la compilación separada de Foundation y Eclipse.
+
+**PC local.** Apple Clang 21.0.0 en macOS ARM64, Node.js 24.21.0. `tests/archive_test.cpp` crea una carpeta temporal y comprueba la raíz con mayúsculas mixtas, extensión, exclusión de partidas y enlaces, subcarpetas, nombres repetidos y largos, títulos con tildes, orden 2 antes de 10, límite de profundidad, inventario lleno, carpeta ausente o vacía, archivo desaparecido y pulsaciones. La prueba de Eclipse conserva la comprobación de arrastre. Compara el dibujo incremental con el completo. Se ejecutaron también el lector, la prueba de Eclipse y las pruebas de Companion. Comandos desde la raíz en Bash o Zsh.
+
+```sh
+mkdir -p build
+clang++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds platform/nds/{eclipse,controls,storage,keyboard}.cpp core/{catalog,library,search}.cpp tests/archive_test.cpp -o build/archive_test
+(cd build && ./archive_test)
+clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -Icore -Iplatform/nds platform/nds/{eclipse,controls,storage,keyboard}.cpp core/{catalog,library,search}.cpp tests/archive_test.cpp -o build/archive-sanitize
+(cd build && ./archive-sanitize)
+clang++ -std=c++17 -O2 -Icore -Iplatform/nds platform/nds/{eclipse,controls}.cpp core/{library,search}.cpp tests/eclipse_test.cpp -o build/eclipse_test
+./build/eclipse_test
+clang++ -std=c++17 -O2 -Icore core/catalog.cpp tests/catalog_test.cpp -o build/catalog_test
+./build/catalog_test
+(cd companion && node test.cjs)
+node tests/contract.cjs build/catalog_test
+```
+
+**Incidencias.** El primer caso sin coincidencias usaba Z, presente en «Brújula azul». Se corrigió el dato de prueba a ZZ. La medición inicial continuaba pulsando derecha al llegar al final de la lista, lo que incluía cuadros sin movimiento. La nueva prueba recorre la lista en ambos sentidos y separa el caso de un solo título. El ensayo del teclado numérico se corrigió para tocar el cero en la tercera fila.
+
+**Compilación y licencias.** El flujo de DS compila los tres destinos por separado y luego juntos. Compara los ejecutables byte a byte con `cmp`. Usa devkitARM r68-1, GCC ARM 16.1.0, libnds 2.0.2-1, Calico 1.2.0-1, ndstool 2.3.1-1 y GNU Make 4.3. Solo Archive necesita `libfat-nds 2.1.0-4` de devkitPro para enumerar la tarjeta de la R4. El [paquete](https://github.com/devkitPro/pacman-packages/blob/master/libfat/PKGBUILD) usa libdvm y FatFs. El ZIP contiene sus avisos. Los comandos exactos están en el [flujo de Nintendo DS](../.github/workflows/foundation.yml) y el [README](../README.md).
+
+**Emulador.** `tests/melonds.py` y `tests/eclipse_melonds.py` arrancan el ejecutable real en melonDS 1.1 con carpetas sintéticas aisladas, DLDI en modo de solo lectura y comparación de ambas superficies de 256 × 192. Se verifica también que los archivos de entrada no hayan cambiado. El recorrido incluye abrir la segunda página, buscar BRU con botones y lápiz, obtener «Brújula azul», abrir la ficha, regresar, quitar el filtro y limpiar una búsqueda vacía. El orden esperado sitúa «Luna 2» antes de «Luna 10» y diferencia dos copias por carpeta. Foundation y Eclipse conservan sus pruebas independientes.
+
+**Medición.** La [primera medición con 1 000 archivos](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53074105770) registró un pico de 36,155 ms al aplicar la consulta completa en un cuadro. Se dividió el trabajo en lotes y se reservaron 1 000 bytes para reutilizar las coincidencias. El ensayo de regresión exige que cada cuadro de las búsquedas de escala se mantenga dentro de 16,67 ms.
+
+**[PC y navegador](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53074455113).** En Ubuntu 24.04, CMake 3.31.6, GCC 13.3.0 y Node.js 22.23.5 pasaron 6/6 pruebas de CTest y la de Companion en Chromium 145.0.7632.6 con Playwright 1.58.0. Pasaron también los sanitizadores de memoria y comportamiento indefinido en macOS.
+
+**[Resultados de referencia en melonDS 1.1 y Ubuntu](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53074455057).** En la tarjeta de ocho títulos se registraron 200 cuadros, 15 acciones y un pico de 11,562 ms. Cada ensayo de escala arrancó con su propia tarjeta y buscó el último título por su número. La columna de PC corresponde a 600 cuadros de navegación por tamaño. Con una entrada el foco se mantiene inmóvil.
+
+| Entradas | Cuadros en melonDS | Pico en melonDS | Cuadros sobre 16,67 ms | Media en PC | Bytes de rutas |
+|---|---:|---:|---:|---:|---:|
+| 1 | 54 | 9,395 ms | 0 | 0,04 µs | 20 |
+| 100 | 71 | 12,557 ms | 0 | 23,48 µs | 2 090 |
+| 1 000 | 92 | 13,619 ms | 0 | 22,75 µs | 21 890 |
+
+El proceso de pruebas en Ubuntu registró un máximo acumulado de 4 580 KiB de memoria residente para los tres tamaños. La capacidad reservada del inventario en PC fue de 1 054 016 bytes. En el ejecutable ARM, `arm-none-eabi-size` informó de 155 652 bytes de texto, 5 704 de datos y 1 045 672 de BSS. SHA-256 de `NyxDS-Archive.nds` en esta ejecución de referencia, `39cb6b823dbbae50dfbb384b5f0375ac8ed87876739904e4162e2721909b7701`.
+
+**Límites y DSi XL.** Pendiente la [prueba física de Archive](prueba-archive.md). La confirmación recibida corresponde a Eclipse 0.4. La búsqueda de esta versión admite 24 caracteres del teclado y hasta 1 000 entradas. Los tiempos medidos excluyen el escaneo inicial y la espera vertical. No se ha medido el consumo máximo total de la consola. No se han probado el lanzamiento de juegos ni el guardado.
+
+**Reversión.** Con la consola apagada, retirar de la raíz de la microSD solo la copia añadida de `NyxDS-Archive.nds` y restaurar la anterior si existía. No hay archivos de usuario de Archive que migrar. Para revertir el código, revertir el merge de la solicitud #5.
 
 ## 31 de diciembre de 2026 · 0.4 Eclipse
 
@@ -49,7 +93,7 @@ node tests/contract.cjs build/catalog_test
 
 **Escala en PC.** `tests/eclipse_test.cpp` midió 600 cuadros por tamaño en Ubuntu. Para 1, 100 y 1 000 entradas sintéticas se obtuvieron medias de 0,10, 25,15 y 25,30 µs, respectivamente. Con una sola entrada la selección no cambia. El inventario y el índice ocuparon 28, 2 800 y 28 000 bytes respectivamente, sin contar las cadenas compartidas. En ARM, `arm-none-eabi-size` informó de 90 052 bytes de texto, 4 448 de datos y 2 624 de BSS. Estas cifras no estiman el pico total de RAM de la consola.
 
-**DSi XL real.** Prueba de Eclipse pendiente. La [guía física](prueba-eclipse.md) reúne botones, lápiz, favoritos y rendimiento en una sola ronda. El resultado físico registrado para 0.3 corresponde a Foundation. No se evaluó el bloqueo de Wood al ejecutar juegos, el guardado ni la lectura de la microSD.
+**DSi XL real · 31 de diciembre de 2026.** Nyxclaw confirmó que las pruebas físicas de Eclipse funcionaron correctamente. No se comunicaron tiempos ni recuentos por control. La [guía física](prueba-eclipse.md) reúne botones, lápiz, favoritos y rendimiento en una sola ronda. El resultado físico registrado para 0.3 corresponde a Foundation. No se evaluó el bloqueo de Wood al ejecutar juegos, el guardado ni la lectura de la microSD.
 
 **Reversión.** Apagar, retirar la copia añadida de `NyxDS-Eclipse.nds` y restaurar su versión anterior si existía. Foundation sigue en `NyxDS.nds`. No hay preferencias persistentes que migrar. Para revertir el código, revertir el merge de la solicitud #4.
 

@@ -61,7 +61,7 @@ constexpr unsigned short lower[][5] = {
     {60,320,320,320,252},{68,100,84,76,68}
 };
 
-// The demo uses ASCII and precomposed Spanish letters. Consume an unknown
+// The font covers ASCII and precomposed Spanish letters. Consume an unknown
 // UTF-8 code point as one placeholder, without stepping past the string.
 unsigned letter(string_view& str) {
     unsigned c = static_cast<unsigned char>(str.front());
@@ -205,6 +205,21 @@ void heading(Surface s, string_view name) {
     }
 }
 
+// Keep both ends of a long label. Truncate only at UTF-8 boundaries.
+void compact(Surface s, int x, int y, string_view value, int cells, Pixel color) {
+    auto tail = value;
+    int length = 0;
+    while (!tail.empty()) { letter(tail); ++length; }
+    if (length <= cells) { text(s,x,y,value,color); return; }
+    const int left = (cells-3)/2;
+    const int right = cells-3-left;
+    tail = value;
+    for (int i = 0; i < length-right; ++i) letter(tail);
+    text(s,x,y,value,color,1,x+7*left);
+    text(s,x+7*left,y,"...",dim);
+    text(s,x+7*(left+3),y,tail,color);
+}
+
 void upper(Surface s, const View& v, const View* old) {
     if (!old || v.favorites != old->favorites) {
         rect(s,0,0,256,24,panel);
@@ -227,7 +242,7 @@ void upper(Surface s, const View& v, const View* old) {
         rect(s,108,32,148,96,night);
         const auto name = v.count ? title(item.path) : "Nyx DS";
         cover(s,name);
-        text(s,110,33,"ECLIPSE  /  DEMO",blue);
+        text(s,110,33,v.archive ? (v.partial ? "LISTA PARCIAL" : "SOLO LECTURA") : "ECLIPSE  /  DEMO",v.partial ? gold : blue);
         heading(s,v.count ? name : "Sin juegos");
     }
     if (!old || item.star != old->focus().star || v.count != old->count) {
@@ -239,6 +254,13 @@ void upper(Surface s, const View& v, const View* old) {
     }
     if (!old || v.position != old->position || v.count != old->count || item.path != old->focus().path) {
         rect(s,0,160,256,32,panel);
+        if (v.archive) {
+            compact(s,10,170,folder(item.path),22,dim);
+            number(s,176,170,v.count ? v.position+1 : 0,4,lilac);
+            text(s,208,170,"/",dim);
+            number(s,220,170,v.count,4,white);
+            return;
+        }
         text(s,10,170,folder(item.path),dim,1,180);
         number(s,192,170,v.count ? v.position+1 : 0,2,lilac);
         text(s,213,170,"/",dim);
@@ -256,13 +278,26 @@ void row(Surface s, int i, const View& v) {
         rect(s,4,y+1,248,26,lilac);
         rect(s,9,y+2,242,24,plum);
     } else rect(s,11,y+27,234,1,line);
-    number(s,15,y+8,v.first+i+1,2,focus ? lilac : dim);
-    text(s,40,y+8,title(item.path),white,1,225);
+    if (v.archive) {
+        number(s,13,y+8,v.first+i+1,4,focus ? lilac : dim);
+        compact(s,48,y+8,title(item.path),25,white);
+    } else {
+        number(s,15,y+8,v.first+i+1,2,focus ? lilac : dim);
+        text(s,40,y+8,title(item.path),white,1,225);
+    }
     if (item.star) star(s,229,y+8,gold);
 }
 
 void actions(Surface s, const View& v) {
     rect(s,0,footer,256,28,panel);
+    if (!v.stats && !v.count && v.emptyMessage) {
+        text(s,12,172,"Archive 0.5",dim);
+        return;
+    }
+    if (!v.stats && !v.count && v.filter[0]) {
+        text(s,12,172,"B  Limpiar búsqueda",blue);
+        return;
+    }
     if (v.stats || !v.count) {
         text(s,14,172,v.stats ? "B  Volver" : "B  Volver a Todos",blue);
         return;
@@ -278,12 +313,47 @@ void details(Surface s, const View& v) {
     rect(s,0,0,256,bar,plum);
     text(s,12,6,"Ficha del juego",white);
     if (item.star) star(s,230,6,gold);
+    if (v.archive) {
+        text(s,12,32,v.missing ? "Archivo no disponible" : "Archivo .nds",v.missing ? gold : blue);
+        auto name = file(item.path);
+        for (int i = 0; i < 3 && !name.empty(); ++i) {
+            if (i == 2) compact(s,12,49+15*i,name,33,white);
+            else {
+                text(s,12,49+15*i,name,white,1,243);
+                for (int j = 0; j < 33 && !name.empty(); ++j) letter(name);
+            }
+        }
+        compact(s,12,101,folder(item.path),33,dim);
+        rect(s,12,123,232,1,line);
+        text(s,12,136,v.missing ? "Revisa la tarjeta y reinicia" : "Solo lectura / Sin ejecución",blue);
+        return;
+    }
     text(s,12,37,"Archivo de ejemplo",blue);
     text(s,12,54,file(item.path),white);
     text(s,12,71,folder(item.path),dim);
     rect(s,12,99,232,1,line);
     text(s,12,114,"Vista previa",lilac);
     text(s,12,132,"Esta demo no ejecuta juegos.",dim);
+}
+
+void keyboard(Surface s, const Editor& e) {
+    rect(s,0,0,width,height,night);
+    rect(s,0,0,width,36,panel);
+    text(s,10,3,e.busy ? "Buscando..." : e.noInitial ? "Sin títulos con esa inicial" : "Buscar por título",blue);
+    text(s,10,19,e.text,white);
+    rect(s,10+7*string_view(e.text).size(),29,5,1,lilac);
+    for (int i = 0; i < 36; ++i) {
+        const int x = i%9*256/9, y = 40+i/9*25;
+        rect(s,x+2,y,25,22,i == e.selected ? lilac : panel);
+        text(s,x+12,y+5,{alphabet+i,1},i == e.selected ? night : white);
+    }
+    text(s,6,145,"L Espacio",dim);
+    text(s,84,145,"START Ir a",blue);
+    text(s,185,145,"Limpiar",dim);
+    rect(s,0,footer,256,28,plum);
+    text(s,6,172,"B Volver",white);
+    text(s,86,172,"X Borrar",white);
+    text(s,178,172,"Y Buscar",white);
 }
 
 void performance(Surface s, const Metrics& m) {
@@ -302,7 +372,15 @@ void performance(Surface s, const Metrics& m) {
 
 void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View* old) {
     upper(top,v,old);
-    const bool reset = !old || old->card != v.card || old->stats != v.stats ||
+    if (v.editor.active) {
+        if (!old || !old->editor.active || old->editor.busy != v.editor.busy ||
+            old->editor.selected != v.editor.selected ||
+            old->editor.noInitial != v.editor.noInitial || string_view(old->editor.text) != v.editor.text)
+            keyboard(bottom,v.editor);
+        return;
+    }
+    const bool reset = !old || old->editor.active || string_view(old->filter) != v.filter ||
+                       old->emptyMessage != v.emptyMessage || old->card != v.card || old->stats != v.stats ||
                        old->favorites != v.favorites || !old->count != !v.count;
     if (reset || old->focus().star != v.focus().star) actions(bottom,v);
     if (v.stats) {
@@ -310,7 +388,15 @@ void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View
     } else if (v.card) {
         if (reset || old->focus().star != v.focus().star) details(bottom,v);
     } else {
-        if (reset) {
+        if (reset && v.archive) {
+            rect(bottom,0,0,256,bar,panel);
+            rect(bottom,v.favorites ? 66 : 0,22,v.favorites ? 92 : 66,2,lilac);
+            text(bottom,8,5,"Todos",v.favorites ? dim : white);
+            text(bottom,77,5,"Favoritos",v.favorites ? white : dim);
+            if (v.filter[0]) compact(bottom,162,5,v.filter,8,gold);
+            else text(bottom,162,5,"Y Buscar",blue);
+            text(bottom,230,5,"...",dim);
+        } else if (reset) {
             rect(bottom,0,0,256,bar,panel);
             rect(bottom,v.favorites ? tabWidth : 0,22,v.favorites ? statsX-tabWidth : tabWidth,2,lilac);
             text(bottom,12,5,"L Todos",v.favorites ? dim : white);
@@ -325,6 +411,17 @@ void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View
             }
         } else if (reset) {
             rect(bottom,0,bar,256,footer-bar,night);
+            if (v.emptyMessage) {
+                text(bottom,17,74,v.emptyMessage,white);
+                text(bottom,17,98,"Archive / Solo lectura",blue);
+                return;
+            }
+            if (v.filter[0]) {
+                text(bottom,68,66,"Sin coincidencias",white);
+                rect(bottom,48,108,160,32,plum);
+                text(bottom,72,118,"Limpiar búsqueda",lilac);
+                return;
+            }
             star(bottom,121,49,gold);
             text(bottom,59,73,"Aún no hay favoritos",white);
             rect(bottom,48,108,160,32,plum);

@@ -36,6 +36,16 @@ Los contadores y el tipo de letra de esta prueba son específicos del diagnósti
 
 `eclipse_main.cpp` mide con los ticks de Calico desde la lectura de entrada hasta el final del dibujo, después de la espera vertical. START muestra los cuadros medidos, los que recibieron una acción, el máximo en microsegundos y cuántos superaron 16 666 µs. Se excluyen el arranque y la estancia en este panel. Los tiempos no miden la frecuencia de presentación del emulador ni la autonomía en una DSi XL.
 
+### Archive 0.5 · Lectura de la R4
+
+El destino `archive` de Make comparte la inicialización de vídeo y el bucle de Eclipse. Solo Archive enlaza `-lfat` del grupo `nds-dev`. En el contenedor fijado, `libfat-nds 2.1.0-4` ofrece la API de compatibilidad sobre libdvm y FatFs. Se incluyen [sus licencias](../platform/nds/ARCHIVE-NOTICES.txt). Tras `fatInitDefault()`, las consultas usan explícitamente `fat:/`, el volumen DLDI de la R4. No se usa la SD lateral como alternativa. La aplicación solo enumera directorios y consulta metadatos. No intenta abrir el contenido de los juegos ni leer el catálogo.
+
+`platform/nds/storage.cpp` recorre en profundidad mediante una pila de directorios. Procesa hasta 16 lecturas por lote, cede el control entre lotes y ordena al terminar. Mantiene hasta 16 niveles contando Juegos y aplica `nyx::validPath`. Al alcanzar un límite o fallar una lectura, se conserva lo encontrado y se advierte que la lista es parcial. El inventario tiene capacidad fija para 1 000 elementos y 1 021 000 bytes de rutas, incluidos los terminadores. La matriz está en almacenamiento estático en DS. Los índices de presentación y de la lista filtrada son independientes del orden por bytes de las rutas, que requiere el contrato v1.
+
+`core/search.cpp` compara el nombre sin la carpeta ni la extensión. Pliega mayúsculas ASCII, las vocales españolas con tilde, ü y ñ para la búsqueda. Compara bloques de cifras sin convertirlos en enteros y desempata por ruta exacta. Para filtrar, se reserva un byte por juego. Cada cuadro examina hasta 100 nombres y detiene el lote tras alcanzar 2 400 bytes de rutas. Los resultados se muestran juntos al finalizar. Cambiar entre Todos y Favoritos reutiliza las coincidencias. La interfaz conserva los nombres originales, abrevia las etiquetas largas por ambos extremos y muestra más texto en la ficha. La fuente cubre el alfabeto español básico. Los caracteres sin glifo propio se representan con un guion.
+
+`keyboard.cpp` mantiene separadas la consulta aplicada y la edición. B cancela la edición sin alterar los resultados. Al cerrar una ficha se conserva la ventana filtrada, y al quitar el filtro se recuperan los cursores anteriores de Todos y Favoritos. `archive.hpp` comprueba la existencia y el tipo del archivo al entrar a una ficha. Una entrada que desaparece conserva su posición y muestra una advertencia hasta volver a examinar la tarjeta al reiniciar. No hay persistencia entre arranques.
+
 ## Catálogo v1
 
 Destino futuro /NyxDS/catalog.tsv. UTF-8 sin BOM, LF o CRLF, cabecera exacta de tres campos NyxDS-v1, star, hidden separados por tabulador. Cada fila lleva ruta relativa, favorito y oculto. Indicadores ASCII 0 o 1. Ocultar prevalece sin borrar favorito. Ejemplo sintético con tabuladores reales.

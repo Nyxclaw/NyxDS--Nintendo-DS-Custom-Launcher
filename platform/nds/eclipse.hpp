@@ -19,6 +19,10 @@ struct View {
     Row items[nyx::rows];
     int first, position, count, minutes;
     bool favorites, card, stats;
+    bool archive = false, missing = false, partial = false;
+    const char* emptyMessage = nullptr;
+    Editor editor{};
+    char filter[queryLimit+1]{};
     const Row& focus() const { return items[position - first]; }
 };
 View snapshot(const nyx::Library& library, int minutes, bool stats);
