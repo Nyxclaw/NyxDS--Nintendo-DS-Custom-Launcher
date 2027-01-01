@@ -37,6 +37,8 @@ node tests/contract.cjs build/catalog_test.exe
 
 **Primera validación de la solicitud #6.** En [Ubuntu 24.04 y Chromium 145](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53168239315) pasaron 8/8 pruebas y Companion. En [melonDS 1.1](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53168239365) pasaron la doble compilación con el entorno de 0.5, el catálogo de tres archivos sintéticos, la escritura con X, la ficha y la restauración táctil. Se usó otra tarjeta de PC con el segundo catálogo y preferencias previas. La prueba ampliada de `tests/eclipse_melonds.py` añade la reapertura de la imagen DLDI escrita por ARM antes de restablecer el favorito. Ver comandos de CMake, Chromium y compilación en README y `.github/workflows/foundation.yml`.
 
+**Prueba de reinicio.** Al [reabrir la misma imagen de disco](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53168684890), la selección de favorito sobrevivió, pero apareció «Copia recuperada». El cierre del proceso podía forzarse al cabo de tres segundos y la aplicación solo releía el temporal. Se añadió la verificación del archivo definitivo antes de confirmar y se exige cerrar el emulador desde su menú antes de reutilizar el disco. Se mantiene la comparación completa de pantalla.
+
 **Límites y reversión.** DSi XL pendiente para 0.6. No se evalúa la durabilidad eléctrica de la tarjeta ni se ejecutan juegos. El guardado es síncrono y su latencia física queda por medir. Para volver a Archive, retirar el nuevo ejecutable con la consola apagada y conservar los datos de NyxDS respaldados. La rama parte de `5248673`.
 
 ## 1 de enero de 2027 · Prueba física de Archive 0.5

@@ -3,6 +3,7 @@ import time
 import sys
 from pathlib import Path
 from PIL import Image, ImageGrab
+import melonds
 from melonds import keys, matches, near, run, wait_for, xdo
 
 archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
@@ -123,7 +124,13 @@ def exercise():
         if not reboot:
             if not resume:
                 press('X', 'b-local')
-                print('PASS: DS wrote a local favorite')
+                # Allow the emulator to flush the host disk through File > Quit.
+                # The generic teardown forcibly kills a stalled process after 3 s.
+                xdo('mousemove', x+18, y-10, 'click', '1')
+                time.sleep(0.2)
+                xdo('key', 'End', 'Return')
+                assert melonds.emu.wait(timeout=12) == 0
+                print('PASS: DS wrote a local favorite and melonDS closed cleanly')
                 return
             press('A', 'b-detail')
             tap(78, 140, 'b-pc')

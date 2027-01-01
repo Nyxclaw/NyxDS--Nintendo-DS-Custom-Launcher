@@ -179,15 +179,19 @@ bool Store::save(const nyx::Game& game, bool inherit, Step stop) {
     ok = ok && stop != Step::body && std::fputs(footer,f) >= 0 && !std::ferror(f);
     if (std::fclose(f) || !ok || stop == Step::closed) return false;
 
-    Digest check;
-    if (readStars(temp,check,[](string_view,bool){ return true; }) != State::valid ||
-        check.value != out.value || stop == Step::verified) return false;
+    auto verified = [&](const char* path) {
+        Digest check;
+        return readStars(path,check,[](string_view,bool){ return true; }) == State::valid &&
+               check.value == out.value;
+    };
+    if (!verified(temp) || stop == Step::verified) return false;
     if (source == current && !discard(backup)) return false;
     if (source == backup && !discard(current)) return false;
     if (stop == Step::cleared) return false;
     if (source == current && std::rename(current,backup)) return false;
     if (stop == Step::rotated || std::rename(temp,current)) return false;
-    if (stop == Step::promoted) return false;
+    // A successful rename alone is insufficient to announce a completed save.
+    if (stop == Step::promoted || !verified(current)) return false;
     source = current;
     checksum = out.value;
     return true;
