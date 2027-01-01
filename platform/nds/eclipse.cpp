@@ -238,23 +238,27 @@ void upper(Surface s, const View& v, const View* old) {
     }
     auto item = v.focus();
     if (!old) rect(s,0,24,256,136,night);
-    if (!old || item.path != old->focus().path) {
+    if (!old || item.path != old->focus().path || v.bridge != old->bridge || v.local != old->local) {
         rect(s,108,32,148,96,night);
         const auto name = v.count ? title(item.path) : "Nyx DS";
         cover(s,name);
-        text(s,110,33,v.archive ? (v.partial ? "LISTA PARCIAL" : "SOLO LECTURA") : "ECLIPSE  /  DEMO",v.partial ? gold : blue);
+        text(s,110,33,v.archive ? (v.partial ? "LISTA PARCIAL" : v.bridge ? v.bridge : "SOLO LECTURA") : "ECLIPSE  /  DEMO",v.partial ? gold : blue);
         heading(s,v.count ? name : "Sin juegos");
     }
-    if (!old || item.star != old->focus().star || v.count != old->count) {
+    if (!old || item.star != old->focus().star || v.local != old->local || v.count != old->count) {
         rect(s,108,129,148,23,night);
         if (v.count) {
             star(s,110,135,item.star ? gold : line);
-            text(s,131,135,item.star ? "Favorito" : "Sin marcar",item.star ? gold : dim);
+            text(s,131,135,v.local ? (item.star ? "Favorito / DS" : "Sin marcar / DS") : (item.star ? "Favorito" : "Sin marcar"),item.star ? gold : dim);
         }
     }
-    if (!old || v.position != old->position || v.count != old->count || item.path != old->focus().path) {
+    if (!old || v.position != old->position || v.count != old->count || v.warning != old->warning || item.path != old->focus().path) {
         rect(s,0,160,256,32,panel);
         if (v.archive) {
+            if (v.warning) {
+                compact(s,10,170,v.warning,34,gold);
+                return;
+            }
             compact(s,10,170,folder(item.path),22,dim);
             number(s,176,170,v.count ? v.position+1 : 0,4,lilac);
             text(s,208,170,"/",dim);
@@ -291,7 +295,7 @@ void row(Surface s, int i, const View& v) {
 void actions(Surface s, const View& v) {
     rect(s,0,footer,256,28,panel);
     if (!v.stats && !v.count && v.emptyMessage) {
-        text(s,12,172,"Archive 0.5",dim);
+        text(s,12,172,v.bridge ? "Bridge 0.6" : "Archive 0.5",dim);
         return;
     }
     if (!v.stats && !v.count && v.filter[0]) {
@@ -325,6 +329,14 @@ void details(Surface s, const View& v) {
         }
         compact(s,12,101,folder(item.path),33,dim);
         rect(s,12,123,232,1,line);
+        if (v.bridge) {
+            if (v.local) {
+                rect(s,12,128,232,30,plum);
+                text(s,20,137,"Y  Usar valor de PC",white);
+                text(s,206,137,v.pcStar ? "Sí" : "No",lilac);
+            } else text(s,12,136,"Favorito según PC",blue);
+            return;
+        }
         text(s,12,136,v.missing ? "Revisa la tarjeta y reinicia" : "Solo lectura / Sin ejecución",blue);
         return;
     }
@@ -380,7 +392,7 @@ void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View
         return;
     }
     const bool reset = !old || old->editor.active || string_view(old->filter) != v.filter ||
-                       old->emptyMessage != v.emptyMessage || old->card != v.card || old->stats != v.stats ||
+                       old->emptyMessage != v.emptyMessage || old->card != v.card || old->local != v.local || old->stats != v.stats ||
                        old->favorites != v.favorites || !old->count != !v.count;
     if (reset || old->focus().star != v.focus().star) actions(bottom,v);
     if (v.stats) {
@@ -413,7 +425,7 @@ void draw(Pixel* top, Pixel* bottom, const View& v, const Metrics& m, const View
             rect(bottom,0,bar,256,footer-bar,night);
             if (v.emptyMessage) {
                 text(bottom,17,74,v.emptyMessage,white);
-                text(bottom,17,98,"Archive / Solo lectura",blue);
+                text(bottom,17,98,v.bridge ? v.bridge : "Archive / Solo lectura",blue);
                 return;
             }
             if (v.filter[0]) {

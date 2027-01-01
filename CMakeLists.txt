@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(NyxDS VERSION 0.5.0 LANGUAGES CXX)
+project(NyxDS VERSION 0.6.0 LANGUAGES CXX)
 
 add_library(nyx_core core/catalog.cpp core/library.cpp core/search.cpp)
 target_include_directories(nyx_core PUBLIC core)
@@ -27,6 +27,11 @@ if(BUILD_TESTING)
     target_include_directories(eclipse_test PRIVATE platform/nds)
     target_link_libraries(eclipse_test PRIVATE nyx_core)
     add_test(NAME eclipse COMMAND eclipse_test)
+    add_executable(bridge_test tests/bridge_test.cpp platform/nds/bridge.cpp)
+    target_include_directories(bridge_test PRIVATE platform/nds)
+    target_link_libraries(bridge_test PRIVATE nyx_core)
+    add_test(NAME bridge COMMAND bridge_test)
+    add_test(NAME transfer COMMAND "${NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/bridge.cjs" "$<TARGET_FILE:bridge_test>")
     if(UNIX)
         add_executable(archive_test tests/archive_test.cpp platform/nds/storage.cpp
             platform/nds/keyboard.cpp platform/nds/eclipse.cpp platform/nds/controls.cpp)

@@ -31,6 +31,7 @@ Command Controls::sample(const Library& library, Key key, bool contact, int x, i
         if (!press) return {};
         switch (key) {
         case Key::y:
+            usePC = archiveMode && library.details();
             openSearch = archiveMode && !library.details();
             return {};
         case Key::shoulder: return {Action::switchList};
@@ -68,6 +69,8 @@ Command Controls::sample(const Library& library, Key key, bool contact, int x, i
         if (!library.size()) return {library.query().empty() ? Action::all : Action::back};
         if (startX >= split) return {Action::toggleStar};
         return {library.details() ? Action::back : Action::open};
+    } else if (archiveMode && library.details() && startY >= 124) {
+        usePC = true;
     } else if (!library.details()) {
         if (startY < bar) {
             if (startX >= (archiveMode ? infoX : statsX)) measuring = true;

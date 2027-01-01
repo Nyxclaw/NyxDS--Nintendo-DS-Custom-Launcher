@@ -2,20 +2,22 @@
 <style>
 body{background:#090b16;color:#edf0ff;font:16px system-ui;margin:6vh auto;width:min(94%,960px)}h1{font-size:36px;letter-spacing:-1px}small,b{color:#a9a2ff}p{color:#a5aecb}button,label,input,select{background:#1c223c;color:inherit;border:1px solid #363e60;border-radius:9px;padding:10px;font:inherit;cursor:pointer}label,button{display:inline-block;margin:4px}label:first-of-type{background:#c3afff;color:#19132e;font-weight:bold}label input{display:none}input[type=search]{width:55%;cursor:text}article{display:flex;align-items:center;border-bottom:1px solid #272d44;padding:10px 0}article div{flex:1;overflow-wrap:anywhere}small{display:block}button:hover,label:hover{border-color:#93dbff}[hidden]{display:none}button:disabled{opacity:.5}footer{margin-top:30px;color:#97a6c9}
 </style>
-<b>☾　NYXDS　 /　 COMPANION　 0.2.1</b><h1>Mi biblioteca</h1>
+<b>☾　NYXDS　 /　 COMPANION　 0.6</b><h1>Mi biblioteca</h1>
 <p>Elige la carpeta Juegos de tu microSD. Todo se procesa en esta ventana.</p>
 <label>Abrir Juegos<input id=folder type=file webkitdirectory multiple></label>
 <label>Importar catálogo<input id=restore type=file accept=".tsv"></label>
+<label>Ver favoritos DS<input id=local type=file accept=".tsv,.bak"></label>
 <button id=save disabled>Exportar catálogo ↓</button>
+<p id=note>Si ya usas Bridge, abre NyxDS/user/overrides.tsv antes de editar. Los botones cambian el valor de PC. La DS conserva sus excepciones.</p>
 <p id=status role=status>Sin carpeta seleccionada</p>
 <input id=query type=search placeholder="Buscar por título o carpeta" aria-label="Buscar">
 <select id=view aria-label="Vista"><option>Biblioteca</option><option>Favoritos</option><option>Ocultos</option></select>
 <section id=list></section><button id=more hidden>Ver más</button>
-<footer>Los cambios duran hasta cerrar o cambiar de carpeta. Exporta antes de salir. El catálogo es para la futura versión nativa de NyxDS.</footer>
+<footer>Los cambios duran hasta cerrar o cambiar de carpeta. Exporta antes de salir. Copia catalog.tsv a /NyxDS/ sin sustituir user/. Para quitar una excepción abre la ficha en la DS y pulsa Y.</footer>
 <script>
 const el=id=>document.getElementById(id)
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-let games=[],limit=40,revision=0
+let games=[],limit=40,revision=0,localStars=new Map()
 function render(){
  const mode=el('view').selectedIndex, q=fold(el('query').value.trim())
  const rows=games.filter(g=>g.hidden===(mode===2)&&(mode!==1||g.star)&&fold(g.path).includes(q))
@@ -28,6 +30,11 @@ function render(){
   info.textContent=g.path.split('/').pop().slice(0,-4)
   path.textContent=g.path
   info.append(path);row.append(info)
+  if(localStars.has(g.path)){
+   const badge=document.createElement('small')
+   badge.textContent='En DS · '+(localStars.get(g.path)?'★ Favorito':'Sin marcar')+' · Prioridad local'
+   info.append(badge)
+  }
   for(const [key,title] of [['star',g.star?'★ Favorito':'☆ Favorito'],['hidden',g.hidden?'Mostrar':'Ocultar']]){
    const btn=document.createElement('button')
    btn.textContent=title;btn.onclick=()=>{g[key]=!g[key];revision++;render()};row.append(btn)
@@ -44,6 +51,8 @@ el('folder').onchange=e=>{
   return alert('Hay una ruta incompatible con el catálogo v1. Revisa los nombres y el límite de 1020 bytes por ruta.')
  if(games.length&&!confirm('Abrir otra carpeta reemplaza los cambios de esta sesión. ¿Continuar?'))return
  revision++
+ localStars=new Map()
+ el('note').textContent='Si ya usas Bridge, abre NyxDS/user/overrides.tsv antes de editar. Favoritos muestra los valores de PC.'
  games=paths.map(path=>({path,star:false,hidden:false})).sort((a,b)=>a.path.localeCompare(b.path,'es',{numeric:true}))
  el('query').value='';el('view').selectedIndex=0;limit=40;render()
 }
@@ -58,7 +67,9 @@ function validPath(path){
 }
 
 // Stage only exact inventory matches. A late error discards all staged changes.
-async function readCatalog(file,inventory){
+async function readCatalog(file,inventory,local=false){
+ let checksum=2166136261,ended=false
+ const signature=local?'NyxDS-stars-v1\tstar':header
  const index=new Map(inventory.map(g=>[g.path,g]))
  const pending=new Map()
  const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
@@ -66,16 +77,31 @@ async function readCatalog(file,inventory){
  let used=0,line=1,hasHeader=false
  function fail(reason){throw new Error('Línea '+line+' · '+reason)}
  function parse(){
+  if(local&&(!used||ended))fail('Fila local inesperada')
   if(!used)return
   if(used>1024)fail('Fila de más de 1024 bytes')
   let text
   try{text=decoder.decode(row.subarray(0,used))}catch{fail('UTF-8 inválido')}
   if(!hasHeader){
-   if(text!==header)fail('Cabecera incorrecta')
+   if(text!==signature)fail('Cabecera incorrecta')
    hasHeader=true
    return
   }
   const fields=text.split('\t')
+  if(local){
+   const [key,flag]=fields
+   if(fields.length!==2)fail('Se esperan dos campos')
+   if(key==='End'){
+    if(flag!==checksum.toString(16).padStart(8,'0'))fail('Copia dañada')
+    ended=true
+    return
+   }
+   if(!validPath(key)||encoder.encode(key).length>1020||!['0','1'].includes(flag))fail('Favorito inválido')
+   for(let i=0;i<used;i++)checksum=Math.imul(checksum^row[i],16777619)>>>0
+   checksum=Math.imul(checksum^10,16777619)>>>0
+   if(index.has(key))pending.set(key,flag==='1')
+   return
+  }
   if(fields.length!==3)fail('Se esperan tres campos')
   const [path,star,hidden]=fields
   if(!validPath(path))fail('Ruta inválida')
@@ -90,7 +116,7 @@ async function readCatalog(file,inventory){
    if(done)break
    for(const byte of value){
     if(byte===10){
-     if(used&&row[used-1]===13)used--
+     if(!local&&used&&row[used-1]===13)used--
      parse()
      used=0
      line++
@@ -100,7 +126,9 @@ async function readCatalog(file,inventory){
     }
    }
   }
-  parse()
+  if(local){
+   if(used||!ended)fail('Copia incompleta')
+  }else parse()
   if(!hasHeader)throw new Error('Línea 1 · Cabecera incorrecta')
   return pending
  }catch(error){
@@ -127,6 +155,21 @@ el('restore').onchange=async e=>{
   el('status').textContent+=' · '+pending.size+' coincidencias importadas'
  }catch(error){
   if(request===revision)el('status').textContent='Catálogo rechazado · '+error.message+' · Sin cambios'
+ }
+}
+el('local').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ if(!games.length)return alert('Abre Juegos primero.')
+ const request=++revision
+ try{
+  const pending=await readCatalog(file,games,true)
+  if(request!==revision)return
+  localStars=pending
+  render()
+  el('note').textContent=pending.size+' excepciones de DS en esta carpeta. Los botones y la exportación cambian solo los valores de PC.'
+ }catch(error){
+  if(request===revision)el('note').textContent='Copia DS rechazada · '+error.message+' · Sin cambios'
  }
 }
 </script></html>

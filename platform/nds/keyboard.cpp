@@ -4,6 +4,7 @@
 
 namespace eclipse {
 bool Controls::browse(nyx::Library& library, Key key, bool contact, int x, int y) {
+    usePC = false;
     if (editor.active) return edit(library,key,contact,x,y);
     archiveMode = true;
     const bool wasStats = measuring;

@@ -6,8 +6,12 @@ from PIL import Image, ImageGrab
 from melonds import keys, matches, near, run, wait_for, xdo
 
 archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
+bridge = sys.argv[2].endswith('Bridge.nds')
+reboot = bridge and len(sys.argv) > 3
 scale = int(sys.argv[3]) if archive and len(sys.argv) > 3 else 0
 label = f'scale-{scale}' if scale else 'archive' if archive else 'eclipse'
+if bridge:
+    label = 'b-reboot' if reboot else 'bridge'
 reference = Image.open(label+'.ppm')
 stats = Image.open('stats.ppm')
 # The host test draws 01234567 and 89000000 in the first two numeric fields.
@@ -114,6 +118,14 @@ def exercise():
             raise RuntimeError('Invalid frame counters')
         return peak, over
 
+    if bridge:
+        if not reboot:
+            press('X', 'b-local')
+            press('A', 'b-detail')
+            tap(78, 140, 'b-pc')
+        print('PASS: Bridge', label)
+        return
+
     if scale:
         tap(190, 12)
         for digit in str(scale-1):
@@ -182,6 +194,13 @@ if __name__ == '__main__':
         before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
         config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = true\n'
                   f'FolderSync = true\nFolderPath = "{card}"\n')
+    if bridge:
+        card = Path('bridge-reboot' if reboot else 'bridge-card').resolve()
+        before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
+        config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = false\n'
+                  f'FolderSync = true\nFolderPath = "{card}"\n')
     run(exercise, config, label)
+    if bridge:
+        assert before and all(p.read_bytes() == data for p, data in before.items())
     if archive:
         assert before and before == {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}

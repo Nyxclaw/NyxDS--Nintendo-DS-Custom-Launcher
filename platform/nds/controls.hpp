@@ -20,6 +20,7 @@ public:
     // Archive uses the same list gestures as Eclipse plus a search overlay.
     bool browse(nyx::Library& library, Key key, bool contact, int x, int y);
     Editor editor;
+    bool usePC = false;
     bool stats() const { return measuring; }
 
 private:
