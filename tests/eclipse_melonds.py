@@ -126,10 +126,28 @@ def exercise():
                 press('X', 'b-local')
                 # Allow the emulator to flush the host disk through File > Quit.
                 # The generic teardown forcibly kills a stalled process after 3 s.
+                def windows():
+                    return set(xdo('search', '--onlyvisible', '--name', '.*').splitlines())
+
+                original = windows()
                 xdo('mousemove', x+18, y-10, 'click', '1')
-                time.sleep(0.2)
-                xdo('key', 'End', 'Return')
-                assert melonds.emu.wait(timeout=12) == 0
+                time.sleep(0.3)
+                # Target the last menu item directly. End may leave focus on the ROM list.
+                try:
+                    for popup in windows() - original:
+                        geometry = dict(line.split('=', 1) for line in
+                                        xdo('getwindowgeometry', '--shell', popup).splitlines())
+                        if int(geometry['HEIGHT']) > 90 and int(geometry['WIDTH']) > 90:
+                            xdo('mousemove', '--window', popup, 50, int(geometry['HEIGHT'])-11,
+                                'click', '1')
+                            break
+                    time.sleep(0.5)
+                    if melonds.emu.poll() is None:
+                        xdo('key', 'Return')
+                    assert melonds.emu.wait(timeout=8) == 0
+                except Exception:
+                    ImageGrab.grab().save('failure.png')
+                    raise
                 print('PASS: DS wrote a local favorite and melonDS closed cleanly')
                 return
             press('A', 'b-detail')
