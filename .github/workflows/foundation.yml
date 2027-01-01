@@ -97,9 +97,12 @@ jobs:
           ./archive_test --frames
           cp ../platform/nds/build/NyxDS-Archive.nds .
           xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Archive.nds
+          for n in 1 100 1000; do
+            xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Archive.nds "$n"
+          done
           cmp NyxDS-Archive.nds ../platform/nds/build/NyxDS-Archive.nds
           mkdir archive
-          cp NyxDS-Archive.nds ../platform/nds/*NOTICES.txt ../docs/prueba-archive.md archive.png a-card.png a-input.png a-filter.png archive/
+          cp NyxDS-Archive.nds ../platform/nds/*NOTICES.txt ../docs/prueba-archive.md archive.png a-card.png a-input.png a-filter.png a-stats.png archive/
       - uses: actions/upload-artifact@v6
         with:
           name: NyxDS-0.5-Archive

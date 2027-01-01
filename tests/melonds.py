@@ -105,9 +105,9 @@ def exercise():
     print('PASS: 12/12 keys, 5/5 targets, both screens and completion state')
 
 
-def run(exercise, extra_config=""):
+def run(exercise, extra_config="", label="foundation"):
     global emu
-    config = Path('config-' + Path(sys.argv[2]).stem).resolve()
+    config = Path('config-' + label).resolve()
     folder = config / 'melonDS'
     folder.mkdir(parents=True, exist_ok=True)
     # melonDS saves scalar preferences in Instance0 during boot. An implicit

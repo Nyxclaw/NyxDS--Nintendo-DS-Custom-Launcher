@@ -52,6 +52,13 @@ void exercise() {
     scan(Status::noFolder,0);
     fs::create_directories(dir/"Coleccion");
     scan(Status::ready,0);
+    CHECK(Browser(data,root.c_str()).view(0).emptyMessage);
+    auto nested = dir;
+    for (int i=0; i<depthLimit; ++i) nested /= "deep";
+    fs::create_directories(nested);
+    create(nested/"Beyond.nds");
+    scan(Status::incomplete,0);
+    fs::remove_all(dir/"deep");
     create(dir/"Partida.nds.sav");
     create(dir/".nds");
     create(fs::path(root)/"Fuera.nds");
@@ -85,6 +92,13 @@ void exercise() {
     press(Key::right);
     CHECK(view.position == 5 && view.first == 1);
     save("a-page.ppm");
+    if (frames) {
+        auto stats = view;
+        stats.stats = true;
+        draw(top.data(),bottom.data(),stats,{});
+        save("a-stats.ppm");
+        draw(top.data(),bottom.data(),view,{});
+    }
     press(Key::y);
     CHECK(view.editor.active);
     save("a-keys.ppm");
@@ -123,6 +137,15 @@ void exercise() {
     press(Key::x); press(Key::b);
     CHECK(view.position == 1 && view.count == 8);
     CHECK(fs::file_size(dir/"Partida.nds.sav") == 9);
+    const auto longFile = "A" + std::string(170,'b') + "ú fin.nds";
+    create(dir/longFile);
+    scan(Status::ready,8);
+    Browser longTitle(data,root.c_str());
+    longTitle.update(Key::a,false,0,0);
+    auto detail = longTitle.view(0);
+    CHECK(detail.card && !detail.missing && detail.focus().path == "Juegos/"+longFile);
+    draw(top.data(),bottom.data(),detail,{});
+    save("a-long.ppm");
 }
 
 void scale(int n) {
@@ -133,9 +156,33 @@ void scale(int n) {
     Browser app(data,root.c_str());
     auto view = app.view(754);
     draw(top.data(),bottom.data(),view,{});
+    if (frames) {
+        const std::string label = "scale-"+std::to_string(n);
+        fs::copy(root,label,fs::copy_options::recursive);
+        save((label+".ppm").c_str());
+        Browser search(data,root.c_str());
+        auto tap = [&](int x,int y) {
+            search.update(Key::none,true,x,y);
+            search.update(Key::none,false,0,0);
+        };
+        tap(190,12);
+        for (char digit : std::to_string(n-1)) tap(241,digit == '9' ? 127 : 102);
+        tap(210,180);
+        auto result = search.view(754);
+        CHECK(result.count == 1 && result.focus().path == data.games[data.order[n-1]].path);
+        draw(top.data(),bottom.data(),result,{});
+        save((label+"-found.ppm").c_str());
+        result.stats = true;
+        draw(top.data(),bottom.data(),result,{});
+        save((label+"-stats.ppm").c_str());
+        draw(top.data(),bottom.data(),view,{});
+    }
     const auto start = std::chrono::steady_clock::now();
+    Key direction = Key::right;
     for (int i=0; i<600; ++i) {
-        app.update(Key::right,false,0,0);
+        if (view.position == n-1) direction = Key::left;
+        if (view.position == 0) direction = Key::right;
+        app.update(direction,false,0,0);
         app.update(Key::none,false,0,0);
         auto next = app.view(754);
         draw(top.data(),bottom.data(),next,{},&view);
@@ -143,7 +190,8 @@ void scale(int n) {
     }
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now()-start).count();
-    CHECK(view.position == n-1 && view.count == n);
+    CHECK(view.count == n);
+    if (n == capacity) CHECK(view.position == 999);
     struct rusage usage{};
     CHECK(getrusage(RUSAGE_SELF,&usage) == 0);
     std::printf("Archive n=%d, 600 frames %.2f us/frame, paths %d B, inventory %zu B, maxrss %ld\n",
