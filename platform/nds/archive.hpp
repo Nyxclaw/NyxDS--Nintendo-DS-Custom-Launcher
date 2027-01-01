@@ -47,7 +47,7 @@ public:
         return v;
     }
 
-private:
+protected:
     nyx::Library library;
     Status status;
     const char* root;

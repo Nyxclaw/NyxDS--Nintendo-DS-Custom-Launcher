@@ -34,7 +34,10 @@ jobs:
             cp build/NyxDS-Eclipse.nds /tmp/eclipse.nds
             make clean archive
             cp build/NyxDS-Archive.nds /tmp/archive.nds
+            make clean bridge
+            cp build/NyxDS-Bridge.nds /tmp/bridge.nds
             make clean all
+            cmp /tmp/bridge.nds build/NyxDS-Bridge.nds
             cmp /tmp/archive.nds build/NyxDS-Archive.nds
             cmp /tmp/first.nds build/NyxDS.nds
             cmp /tmp/eclipse.nds build/NyxDS-Eclipse.nds
@@ -107,6 +110,25 @@ jobs:
         with:
           name: NyxDS-0.5-Archive
           path: build/archive/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verificar Bridge con dos catálogos y tarjeta virtual escribible
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds \
+            tests/bridge_frames.cpp core/{catalog,library,search}.cpp platform/nds/{bridge,storage,keyboard,controls,eclipse}.cpp -o build/bridge_frames
+          cd build
+          ./bridge_frames
+          cp ../platform/nds/build/NyxDS-Bridge.nds .
+          for mode in first resume reboot; do
+            xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Bridge.nds "$mode"
+          done
+          cmp NyxDS-Bridge.nds ../platform/nds/build/NyxDS-Bridge.nds
+          mkdir bridge
+          cp NyxDS-Bridge.nds ../platform/nds/*NOTICES.txt ../docs/prueba-bridge.md ../companion/Companion.html bridge.png b-*.png bridge/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyxDS-0.6-Bridge
+          path: build/bridge/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v6

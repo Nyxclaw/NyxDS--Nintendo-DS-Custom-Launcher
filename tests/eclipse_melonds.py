@@ -3,11 +3,17 @@ import time
 import sys
 from pathlib import Path
 from PIL import Image, ImageGrab
+import melonds
 from melonds import keys, matches, near, run, wait_for, xdo
 
 archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
+bridge = sys.argv[2].endswith('Bridge.nds')
+reboot = bridge and sys.argv[3:] == ['reboot']
+resume = bridge and sys.argv[3:] == ['resume']
 scale = int(sys.argv[3]) if archive and len(sys.argv) > 3 else 0
 label = f'scale-{scale}' if scale else 'archive' if archive else 'eclipse'
+if bridge:
+    label = 'b-reboot' if reboot else 'b-resume' if resume else 'bridge'
 reference = Image.open(label+'.ppm')
 stats = Image.open('stats.ppm')
 # The host test draws 01234567 and 89000000 in the first two numeric fields.
@@ -114,6 +120,41 @@ def exercise():
             raise RuntimeError('Invalid frame counters')
         return peak, over
 
+    if bridge:
+        if not reboot:
+            if not resume:
+                press('X', 'b-local')
+                # Allow the emulator to flush the host disk through File > Quit.
+                # The generic teardown forcibly kills a stalled process after 3 s.
+                def windows():
+                    return set(xdo('search', '--onlyvisible', '--name', '.*').splitlines())
+
+                original = windows()
+                xdo('mousemove', x+18, y-10, 'click', '1')
+                time.sleep(0.3)
+                # Target the last menu item directly. End may leave focus on the ROM list.
+                try:
+                    for popup in windows() - original:
+                        geometry = dict(line.split('=', 1) for line in
+                                        xdo('getwindowgeometry', '--shell', popup).splitlines())
+                        if int(geometry['HEIGHT']) > 90 and int(geometry['WIDTH']) > 90:
+                            xdo('mousemove', '--window', popup, 50, int(geometry['HEIGHT'])-11,
+                                'click', '1')
+                            break
+                    time.sleep(0.5)
+                    if melonds.emu.poll() is None:
+                        xdo('key', 'Return')
+                    assert melonds.emu.wait(timeout=8) == 0
+                except Exception:
+                    ImageGrab.grab().save('failure.png')
+                    raise
+                print('PASS: DS wrote a local favorite and melonDS closed cleanly')
+                return
+            press('A', 'b-detail')
+            tap(78, 140, 'b-pc')
+        print('PASS: Bridge', label)
+        return
+
     if scale:
         tap(190, 12)
         for digit in str(scale-1):
@@ -182,6 +223,17 @@ if __name__ == '__main__':
         before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
         config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = true\n'
                   f'FolderSync = true\nFolderPath = "{card}"\n')
-    run(exercise, config, label)
+    if bridge:
+        card = Path('bridge-reboot' if reboot else 'bridge-card').resolve()
+        before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
+        config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = false\n'
+                  f'FolderSync = true\nFolderPath = "{card}"\n')
+        if resume:
+            # Reuse the exact DLDI disk written by ARM, without importing the host folder again.
+            assert Path('config-bridge/melonDS/dldi.bin').is_file()
+            config = '[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = false\nFolderSync = false\n'
+    run(exercise, config, 'bridge' if resume else label)
+    if bridge:
+        assert before and all(p.read_bytes() == data for p, data in before.items())
     if archive:
         assert before and before == {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}

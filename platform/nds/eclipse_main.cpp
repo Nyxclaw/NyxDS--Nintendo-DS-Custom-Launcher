@@ -6,6 +6,9 @@
 #ifdef NYX_ARCHIVE
 #include "archive.hpp"
 #include <fat.h>
+#ifdef NYX_BRIDGE
+#include "bridge_browser.hpp"
+#endif
 #else
 #include "demo.hpp"
 #endif
@@ -51,6 +54,9 @@ int main() {
     static archive::Inventory data;
     constexpr const char* root = "fat:/";
     auto loading = archive::Browser(data,root).view(clockMinutes());
+#ifdef NYX_BRIDGE
+    loading.bridge = "BRIDGE 0.6";
+#endif
     draw(top,bottom,loading,metrics);
     if (fatInitDefault()) {
         archive::Scan scan(data,root);
@@ -59,7 +65,13 @@ int main() {
             swiWaitForVBlank();
         }
     } else data.status = archive::Status::noCard;
+#ifdef NYX_BRIDGE
+    static bridge::Store store;
+    store.load(data);
+    bridge::Browser browser(data,root,store);
+#else
     archive::Browser browser(data,root);
+#endif
     auto view = browser.view(clockMinutes());
 #else
     constexpr int count = std::size(sample);

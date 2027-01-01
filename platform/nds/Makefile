@@ -19,11 +19,20 @@ FOUNDATION := build/main.o build/display.o
 COMMON := build/eclipse.o build/controls.o build/library.o build/search.o
 ECLIPSE := build/eclipse_main.o $(COMMON)
 ARCHIVE := build/archive_main.o build/storage.o build/keyboard.o build/catalog.o $(COMMON)
-OBJECTS := $(sort $(FOUNDATION) $(ECLIPSE) $(ARCHIVE))
+BRIDGE := build/bridge_main.o build/bridge.o $(filter-out build/archive_main.o,$(ARCHIVE))
+OBJECTS := $(sort $(FOUNDATION) $(ECLIPSE) $(ARCHIVE) $(BRIDGE))
 DEPSDIR := .
 
-.PHONY: all clean foundation eclipse archive
-all: foundation eclipse archive
+.PHONY: all clean foundation eclipse archive bridge
+all: foundation eclipse archive bridge
+bridge: build/NyxDS-Bridge.nds
+build/NyxDS-Bridge.nds: GAME_SUBTITLE1 := Bridge 0.6
+build/NyxDS-Bridge.nds: build/NyxDS-Bridge.elf
+build/NyxDS-Bridge.elf: OFILES := $(BRIDGE)
+build/NyxDS-Bridge.elf: LIBS := -lfat -lnds9
+build/NyxDS-Bridge.elf: $(BRIDGE)
+build/bridge_main.o: eclipse_main.cpp
+	$(CXX) $(_EXTRADEFS) $(CXXFLAGS) -DNYX_ARCHIVE -DNYX_BRIDGE -MMD -MP -c $< -o $@
 archive: build/NyxDS-Archive.nds
 build/NyxDS-Archive.nds: GAME_SUBTITLE1 := Archive 0.5
 build/NyxDS-Archive.nds: build/NyxDS-Archive.elf
@@ -51,4 +60,5 @@ clean:
 	rm -f build/NyxDS.nds build/NyxDS.elf build/NyxDS.map NyxDS.lst $(OBJECTS) $(OBJECTS:.o=.d)
 	rm -f build/NyxDS-Eclipse.nds build/NyxDS-Eclipse.elf build/NyxDS-Eclipse.map NyxDS-Eclipse.lst
 	rm -f build/NyxDS-Archive.nds build/NyxDS-Archive.elf build/NyxDS-Archive.map NyxDS-Archive.lst
+	rm -f build/NyxDS-Bridge.nds build/NyxDS-Bridge.elf build/NyxDS-Bridge.map NyxDS-Bridge.lst
 -include $(OBJECTS:.o=.d)

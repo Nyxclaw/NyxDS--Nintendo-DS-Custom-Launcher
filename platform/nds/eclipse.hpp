@@ -23,6 +23,9 @@ struct View {
     const char* emptyMessage = nullptr;
     Editor editor{};
     char filter[queryLimit+1]{};
+    const char* bridge = nullptr;
+    const char* warning = nullptr;
+    bool local = false, pcStar = false;
     const Row& focus() const { return items[position - first]; }
 };
 View snapshot(const nyx::Library& library, int minutes, bool stats);

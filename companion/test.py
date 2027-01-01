@@ -36,5 +36,21 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     p.wait_for_selector('text=Línea 3')
     assert 'Pokémon' in p.inner_text('article')
     assert '★' in p.inner_text('article')
+    local = Path(tmp) / 'overrides.tsv'
+    row = 'Juegos/RPG/Pokémon.NDS\t0\n'.encode()
+    checksum = 2166136261
+    for byte in row:
+        checksum = ((checksum ^ byte) * 16777619) & 0xffffffff
+    local.write_bytes(b'NyxDS-stars-v1\tstar\n' + row + f'End\t{checksum:08x}\n'.encode())
+    p.set_input_files('#local', local)
+    p.wait_for_selector('text=Prioridad local')
+    assert 'Sin marcar' in p.inner_text('article')
+    with p.expect_download() as copy:
+        p.click('#save')
+    assert 'Juegos/RPG/Pokémon.NDS\t1\t0' in copy.value.path().read_text()
+    local.write_bytes(local.read_bytes()[:-1])
+    p.set_input_files('#local', local)
+    p.wait_for_selector('text=Copia DS rechazada')
+    assert 'Prioridad local' in p.inner_text('article')
     assert all(f.read_bytes()==b'test' for f in root.rglob('*') if f.is_file())
     browser.close()

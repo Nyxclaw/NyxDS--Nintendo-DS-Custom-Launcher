@@ -19,3 +19,6 @@ history.tsv
 /platform/nds/NyxDS.lst
 /platform/nds/NyxDS-Eclipse.lst
 /platform/nds/NyxDS-Archive.lst
+/platform/nds/NyxDS-Bridge.lst
+overrides.tsv.*
+catalog.tsv.*
