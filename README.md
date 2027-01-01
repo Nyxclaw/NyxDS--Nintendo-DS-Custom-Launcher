@@ -2,6 +2,16 @@
 
 Biblioteca personal en desarrollo para Nintendo DSi XL con R4 y editor local para Windows.
 
+## 0.6 · Bridge en pruebas
+
+Descarga **NyxDS-0.6-Bridge** en la sección Artifacts de una ejecución correcta del [flujo de Nintendo DS](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml). El ZIP contiene el ejecutable, Companion portátil, avisos, capturas y la [prueba física con reversión](docs/prueba-bridge.md). La validación de 0.6 en la consola real sigue pendiente.
+
+1. Con la consola apagada, respalda la microSD de la R4 y copia `NyxDS-Bridge.nds` a la raíz. Conserva Wood y la carpeta `Juegos`.
+2. Abre `Companion.html` en PC. Abre Juegos, importa el catálogo anterior si lo hay y consulta las excepciones con **Ver favoritos DS** si existe `/NyxDS/user/overrides.tsv`. Edita y exporta. Copia únicamente `catalog.tsv` dentro de `/NyxDS/`. Crea esa carpeta si falta.
+3. Expulsa la tarjeta de forma segura y abre Bridge desde Wood. **X** guarda el favorito en la R4. Espera la confirmación antes de apagar. La decisión local prevalece aunque cambie el catálogo. Para retirarla abre la ficha con **A** y pulsa **Y** o toca **Usar valor de PC**. En la lista, **Y** busca como en Archive.
+
+Bridge funciona sin catálogo. Los ocultos se gestionan en Companion. Los cambios de la DS afectan solo al favorito. Si la escritura falla se puede navegar y marcar durante la sesión. No se ejecutan juegos ni se modifican partidas. Para volver a la versión de solo lectura, abre Archive.
+
 ## 0.5 · Archive
 
 Archive muestra los archivos `.nds` de `/Juegos/` y sus subcarpetas en la microSD de la R4. La navegación usa solo los nombres y las rutas. Al abrir una ficha se comprueba que el archivo siga disponible. La aplicación no escribe en la tarjeta ni ejecuta juegos. Los favoritos y la posición duran hasta apagar. La importación desde Companion corresponde a Bridge 0.6.
@@ -17,7 +27,7 @@ Descarga **NyxDS-0.5-Archive** desde [GitHub Actions](https://github.com/Nyxclaw
 
 ## Probar Eclipse por separado
 
-**0.4 · Eclipse.** Nyxclaw confirmó la prueba física de esta versión en DSi XL. Explora doce títulos ficticios en las dos pantallas, abre una ficha y marca favoritos con la cruceta o el lápiz. La selección y las estrellas se conservan durante la sesión. Esta versión no lee la microSD ni ejecuta juegos. Companion 0.2.1 sigue disponible en PC.
+**0.4 · Eclipse.** Nyxclaw confirmó la prueba física de esta versión en DSi XL. Explora doce títulos ficticios en las dos pantallas, abre una ficha y marca favoritos con la cruceta o el lápiz. La selección y las estrellas se conservan durante la sesión. Esta versión no lee la microSD ni ejecuta juegos. El catálogo de Companion se aplica en Bridge.
 
 En [las compilaciones de Nintendo DS](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/workflows/foundation.yml), abre una ejecución correcta de `main` y descarga **NyxDS-0.4-Eclipse** desde Artifacts. GitHub puede pedir iniciar sesión. El ZIP incluye `NyxDS-Eclipse.nds`, capturas de melonDS, los avisos y la [guía para DSi XL](docs/prueba-eclipse.md). Los paquetes se conservan 30 días.
 
@@ -38,7 +48,7 @@ El diagnóstico 0.3 completó una [prueba en una DSi XL real](docs/avance.md) el
 
 ## Probar Companion
 
-Abre [Companion.html](companion/Companion.html) desde la copia local del repositorio en Edge o Chrome. Selecciona la carpeta Juegos. Importa el catálogo anterior si existe, busca, marca favoritos u oculta juegos y exporta catalog.tsv antes de salir. Los cambios en memoria se pierden al cerrar. Conserva el catálogo descargado en PC. Cambiar la ruta de un juego cambia su identidad en v1.
+Abre [Companion.html](companion/Companion.html) desde la copia local del repositorio en Edge o Chrome. Selecciona la carpeta Juegos. Importa el catálogo anterior si existe, busca, marca favoritos u oculta juegos y exporta catalog.tsv antes de salir. Los cambios en memoria se pierden al cerrar. Conserva una copia del catálogo descargado en PC. Para Bridge sigue los pasos de arriba. Cambiar la ruta de un juego cambia su identidad en v1.
 
 Los archivos de juego y las partidas quedan intactos. La aplicación actual no instala nada en la tarjeta. Para volver atrás importa el catálogo anterior sobre una sesión nueva. Si aparece «Catálogo rechazado», revisa la línea indicada. Se conservan las preferencias que tenías antes del intento. Un archivo de 0.2 alfa válido se puede importar directamente.
 
@@ -51,7 +61,7 @@ Los archivos de juego y las partidas quedan intactos. La aplicación actual no i
 
 ### Compilar para Nintendo DS
 
-En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. La carpeta `platform/nds/build/` contendrá `NyxDS-Archive.nds`, `NyxDS-Eclipse.nds` y `NyxDS.nds` (Foundation). Para generar solo uno, sustituye `all` por `archive`, `eclipse` o `foundation`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
+En una terminal de devkitPro con `nds-dev`, ejecuta `make -C platform/nds clean all` desde la raíz. La carpeta `platform/nds/build/` contendrá `NyxDS-Bridge.nds`, `NyxDS-Archive.nds`, `NyxDS-Eclipse.nds` y `NyxDS.nds` (Foundation). Para generar solo uno, sustituye `all` por `bridge`, `archive`, `eclipse` o `foundation`. Para reproducir el entorno exacto de integración continua desde PowerShell con Docker para Linux, usa lo siguiente.
 
 ```powershell
 $image = "devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5"
@@ -59,7 +69,7 @@ docker pull $image
 docker run --rm --network none -v "${PWD}:/src" -w /src/platform/nds $image make clean all
 ```
 
-[El flujo de Nintendo DS](.github/workflows/foundation.yml) compila cada destino por separado, repite la compilación conjunta, compara los archivos byte a byte y prueba los tres en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
+[El flujo de Nintendo DS](.github/workflows/foundation.yml) compila cada destino por separado, repite la compilación conjunta, compara los archivos byte a byte y prueba los cuatro en melonDS 1.1. El entorno de prueba usa una configuración temporal, sin BIOS ni juegos aportados por el usuario. La guía de Wood es independiente.
 
 ### Compilar y probar en PC
 
@@ -73,7 +83,7 @@ ctest -C Release --output-on-failure
 cd ..
 ```
 
-En macOS y Linux, CTest también comprueba con archivos temporales la exploración POSIX de Archive. En Windows esta prueba específica se omite. CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para guardar los estados de las pantallas a 256 × 192, ejecuta `./eclipse_test --frames` dentro de `build` con un generador de configuración única. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
+CTest incluye la recuperación de favoritos y el recorrido Companion → Bridge → nueva exportación → reinicio con datos sintéticos. En macOS y Linux, CTest también comprueba con archivos temporales la exploración POSIX de Archive. En Windows esta prueba específica se omite. CTest ejecuta el lector nativo, las pruebas de dibujo e interacción, la simulación de Companion y la comparación de ambos lectores con los mismos bytes. Para guardar los estados de las pantallas a 256 × 192, ejecuta `./eclipse_test --frames` dentro de `build` con un generador de configuración única. Para repetir solo la simulación, ejecuta `cd companion` y luego `node test.cjs`.
 
 Para comprobar además la selección de carpeta, descarga y reimportación en un navegador real, ejecuta desde la raíz en un entorno virtual de Python.
 

@@ -1,8 +1,8 @@
 # Plan y bitácora
 
-## Siguiente tarea · 0.6 Bridge
+## Siguiente tarea · Validación física de 0.6 Bridge
 
-Conectar el catálogo v1 de Companion con el inventario descubierto en Archive. Probar la importación, cambiar un favorito en la DS, volver a exportar desde el PC y reiniciar. Verificar la prioridad de los cambios locales y simular una interrupción en cada etapa de escritura y recuperación. Conservar la navegación en modo de solo lectura.
+Seguir la [guía de Bridge](prueba-bridge.md) en DSi XL. Comprobar el favorito local después de apagar, reexportar y restablecer el valor de PC. Registrar los resultados antes de cerrar el hito. A continuación corresponde 0.7 Gateway con homebrew de control.
 
 ## Secuencia y aceptación
 
@@ -16,6 +16,32 @@ Conectar el catálogo v1 de Companion con el inventario descubierto en Archive. 
 | 0.8 Veil | Tema alternativo, cuadrícula, colecciones, contraste y recuperación ante tema inválido |
 | 0.9 Chronicle | Historial fiable. Sesiones incompletas excluidas. Duración opcional según pruebas |
 | 1.0 | Instalación limpia, actualización y reversión en DSi XL. Pruebas prolongadas y verificación de que partidas y Wood quedan intactos |
+
+## 1 de enero de 2027 · 0.6 Bridge en pruebas
+
+**Cambio.** `platform/nds/bridge.cpp`, `bridge.hpp` y `bridge_browser.hpp` enlazan el lector v1 y Archive. La ficha ofrece restaurar la preferencia del PC. `companion/Companion.html` muestra las excepciones sin aplicarlas a la exportación. El Makefile y el flujo `foundation.yml` generan Bridge por separado junto a los tres destinos anteriores.
+
+**Problemas y solución.** Archive perdía todos los favoritos al apagar. Reescribir solo las rutas visibles habría perdido también las excepciones de juegos ausentes u ocultos. El nuevo adaptador conserva sus filas al transferirlas al temporal. Un corte tras una fila completa se detecta mediante un pie de control. Si el único archivo íntegro es el temporal, se protege antes de reutilizar su nombre. Las pruebas interrumpen también esta recuperación. Los avisos de guardado se retiran al navegar para evitar atribuir el guardado al título siguiente.
+
+**Windows, GCC 15.2.0 y Node 26.14.0.** Pasaron `tests/bridge_test.cpp` y `tests/bridge.cjs`. Se probaron las interrupciones con y sin preferencias previas, copia dañada, medio no escribible, catálogo inválido, rutas ausentes, prioridad por campo y nueva exportación. La prueba usa el botón de exportación del HTML, los bytes generados por la DS simulada y otro proceso para reiniciar. También pasaron la simulación de Companion y los 37 casos comunes. Desde la raíz, con `build` creado, ejecutar en PowerShell.
+
+```powershell
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -fno-exceptions -fno-rtti -Icore -Iplatform/nds platform/nds/bridge.cpp core/catalog.cpp tests/bridge_test.cpp -o build/bridge_test.exe
+.\build\bridge_test.exe
+node tests/bridge.cjs build/bridge_test.exe
+Push-Location companion
+node test.cjs
+Pop-Location
+node tests/contract.cjs build/catalog_test.exe
+```
+
+**Primera validación de la solicitud #6.** En [Ubuntu 24.04 y Chromium 145](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53168239315) pasaron 8/8 pruebas y Companion. En [melonDS 1.1](https://github.com/Nyxclaw/NyxDS--Nintendo-DS-Custom-Launcher/actions/runs/53168239365) pasaron la doble compilación con el entorno de 0.5, el catálogo de tres archivos sintéticos, la escritura con X, la ficha y la restauración táctil. Se usó otra tarjeta de PC con el segundo catálogo y preferencias previas. La prueba ampliada de `tests/eclipse_melonds.py` añade la reapertura de la imagen DLDI escrita por ARM antes de restablecer el favorito. Ver comandos de CMake, Chromium y compilación en README y `.github/workflows/foundation.yml`.
+
+**Límites y reversión.** DSi XL pendiente para 0.6. No se evalúa la durabilidad eléctrica de la tarjeta ni se ejecutan juegos. El guardado es síncrono y su latencia física queda por medir. Para volver a Archive, retirar el nuevo ejecutable con la consola apagada y conservar los datos de NyxDS respaldados. La rama parte de `5248673`.
+
+## 1 de enero de 2027 · Prueba física de Archive 0.5
+
+Nyxclaw confirmó el funcionamiento en DSi XL. La fotografía muestra la biblioteca real en ambas pantallas, 33 entradas, la segunda seleccionada y un favorito visible en modo de solo lectura. No se incorporan imágenes, nombres ni datos personales. La evidencia no mide tiempos ni demuestra persistencia.
 
 ## 31 de diciembre de 2026 · 0.5 Archive
 

@@ -26,6 +26,10 @@ Un toque en una fila selecciona y abre ficha. Arrastrar desplaza sin abrir. Toda
 
 Buscar sin distinguir mayúsculas ni tildes, conservar nombre original. Orden natural para secuelas numeradas. Mostrar carpetas solo como contexto. En PC ofrecer búsqueda, filtros, edición por lotes y previsualización a escala entera. La edición de nombres cambia etiquetas, nunca archivos.
 
+## Bridge 0.6
+
+En la lista, Y mantiene la búsqueda y X guarda el favorito. La etiqueta DS distingue una excepción local. En la ficha, Y o el botón táctil **Usar valor de PC** restablecen el valor de Companion, indicado a la derecha. La advertencia de lectura o guardado ocupa el pie superior. En Companion las estrellas y el filtro de favoritos representan los valores de PC. Al abrir las excepciones se muestra junto a cada ruta afectada el valor que tendrá prioridad en la consola.
+
 ## Temas
 
 Eclipse usa fondo #080810, panel #101426, selección #B49AFF, interacción #79CFFF, texto #EAEAFF y alerta #E45470. Inspiración nocturna compartida con NyxOS, símbolo propio. Bordes limpios y transiciones de 6 cuadros como máximo. Activar movimiento reducido y contraste alto desde Ajustes. Sonido de navegación desactivado inicialmente.

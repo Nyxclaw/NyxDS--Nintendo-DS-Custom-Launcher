@@ -84,7 +84,7 @@ void interrupt(Step step, bool existing) {
     a.star = true;
     CHECK(!store.change(a,false,step));
     store = boot();
-    const bool complete = step != Step::opened && step != Step::body;
+    const bool complete = step != Step::prepared && step != Step::opened && step != Step::body;
     CHECK(a.star == (existing ? step == Step::promoted : complete));
     CHECK(b.star == existing);
     a.star = !a.star;
@@ -115,13 +115,33 @@ int main(int argc, char** argv) {
     fs::current_path(root);
     cycle();
     int n = 0;
-    for (auto step : {Step::opened,Step::body,Step::closed,Step::verified,Step::rotated,Step::promoted}) {
+    for (auto step : {Step::prepared,Step::opened,Step::body,Step::closed,Step::verified,
+                      Step::cleared,Step::rotated,Step::promoted}) {
         for (bool existing : {false,true}) {
             auto folder = root/std::to_string(++n);
             CHECK(fs::create_directory(folder));
             fs::current_path(folder);
             interrupt(step,existing);
         }
+    }
+    // Interrupt the recovery itself. Never truncate a sole valid temporary copy.
+    for (bool existing : {false,true}) {
+        auto folder = root/std::to_string(++n);
+        CHECK(fs::create_directory(folder));
+        fs::current_path(folder);
+        auto interrupted = boot();
+        if (existing) {
+            b.star = true;
+            CHECK(interrupted.change(b,false));
+        }
+        a.star = true;
+        CHECK(!interrupted.change(a,false,Step::rotated));
+        interrupted = boot();
+        CHECK(interrupted.warning() && a.star != existing && b.star == existing);
+        a.star = !a.star;
+        CHECK(!interrupted.change(a,false,Step::prepared));
+        interrupted = boot();
+        CHECK(a.star != existing && b.star == existing);
     }
     fs::current_path(root);
     fs::create_directory("locked");
@@ -132,5 +152,5 @@ int main(int argc, char** argv) {
     CHECK(!store.change(a,false) && a.star && store.warning() && read("NyxDS")=="unrelated");
     fs::current_path(cwd);
     fs::remove_all(root);
-    std::puts("PASS: catalog, local stars, reset, missing titles, recovery, read-only and 12 interruptions");
+    std::puts("PASS: catalog, local stars, reset, missing titles, recovery, read-only and interrupted recovery");
 }

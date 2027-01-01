@@ -55,6 +55,12 @@ int main() {
     press(Key::x);
     CHECK(!view.focus().star && view.local);
     save("b-local");
+    // Reopening the same disk clears the confirmation but retains the DS flag.
+    auto resumed = view;
+    resumed.bridge = "CATÁLOGO PC";
+    draw(top.data(),bottom.data(),resumed,{});
+    save("b-resume");
+    draw(top.data(),bottom.data(),view,{});
     press(Key::a);
     CHECK(view.card && view.pcStar);
     save("b-detail");

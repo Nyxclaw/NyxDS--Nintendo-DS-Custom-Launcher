@@ -7,7 +7,7 @@ namespace bridge {
 class Browser : public archive::Browser {
 public:
     Browser(archive::Inventory& data, const char* root, Store& store)
-        : archive::Browser(data,root), store(store), hidden(data.count != 0) {
+        : archive::Browser(data,root), store(store), hasInventory(data.count != 0) {
         const auto& result = store.catalog();
         if (result.error != nyx::Error::ok)
             std::snprintf(error,sizeof error,"PC L%lu %s",static_cast<unsigned long>(result.line),
@@ -20,6 +20,7 @@ public:
         auto* game = library.at(library.position());
         const bool star = game && game->star;
         bool changed = archive::Browser::update(key,contact,x,y);
+        if (changed) store.dismissConfirmation();
         if (!game) return changed;
         if (controls.usePC && store.isLocal(*game)) {
             if (star != store.pcStar(*game)) library.apply({nyx::Action::toggleStar});
@@ -40,7 +41,7 @@ public:
             v.local = store.isLocal(*game);
             v.pcStar = store.pcStar(*game);
         }
-        if (v.emptyMessage && status == archive::Status::ready && library.size() == 0 && hidden)
+        if (v.emptyMessage && status == archive::Status::ready && hasInventory)
             v.emptyMessage = "Revisa Ocultos en Companion";
         return v;
     }
@@ -48,6 +49,6 @@ public:
 private:
     Store& store;
     char error[64]{};
-    bool hidden = false;
+    bool hasInventory = false;
 };
 } // namespace bridge

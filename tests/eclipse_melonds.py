@@ -7,11 +7,12 @@ from melonds import keys, matches, near, run, wait_for, xdo
 
 archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
 bridge = sys.argv[2].endswith('Bridge.nds')
-reboot = bridge and len(sys.argv) > 3
+reboot = bridge and sys.argv[3:] == ['reboot']
+resume = bridge and sys.argv[3:] == ['resume']
 scale = int(sys.argv[3]) if archive and len(sys.argv) > 3 else 0
 label = f'scale-{scale}' if scale else 'archive' if archive else 'eclipse'
 if bridge:
-    label = 'b-reboot' if reboot else 'bridge'
+    label = 'b-reboot' if reboot else 'b-resume' if resume else 'bridge'
 reference = Image.open(label+'.ppm')
 stats = Image.open('stats.ppm')
 # The host test draws 01234567 and 89000000 in the first two numeric fields.
@@ -120,7 +121,10 @@ def exercise():
 
     if bridge:
         if not reboot:
-            press('X', 'b-local')
+            if not resume:
+                press('X', 'b-local')
+                print('PASS: DS wrote a local favorite')
+                return
             press('A', 'b-detail')
             tap(78, 140, 'b-pc')
         print('PASS: Bridge', label)
@@ -199,7 +203,11 @@ if __name__ == '__main__':
         before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
         config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = false\n'
                   f'FolderSync = true\nFolderPath = "{card}"\n')
-    run(exercise, config, label)
+        if resume:
+            # Reuse the exact DLDI disk written by ARM, without importing the host folder again.
+            assert Path('config-bridge/melonDS/dldi.bin').is_file()
+            config = '[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = false\nFolderSync = false\n'
+    run(exercise, config, 'bridge' if resume else label)
     if bridge:
         assert before and all(p.read_bytes() == data for p, data in before.items())
     if archive:

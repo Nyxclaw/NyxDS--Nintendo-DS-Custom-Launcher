@@ -106,7 +106,10 @@ void Store::load(archive::Inventory& data) {
     if (auto* file = std::fopen(catalogPath,"rb")) {
         result = nyx::importCatalog(readBlock,file,games,count,scratch);
         std::fclose(file);
-        if (result.error == nyx::Error::ok) banner = "CATÁLOGO PC";
+        if (result.error == nyx::Error::ok) {
+            initial = result.matched ? "CATÁLOGO PC" : "PC SIN COINCIDENCIAS";
+            banner = initial;
+        }
     } else if (errno != ENOENT) result = {nyx::Error::read,0,0};
     for (int i = 0; i < count; ++i) base[i] = games[i].star;
 
@@ -134,7 +137,9 @@ void Store::load(archive::Inventory& data) {
             local[i] = true;
             games[i].star = scratch[i] == 2;
         }
+        struct stat info{};
         if (path != current) problem = "Copia recuperada";
+        else if (stat(temp,&info) == 0) problem = "Guardado interrumpido";
         break;
     }
     if (damaged && !source) blocked = true;
@@ -148,6 +153,7 @@ bool Store::save(const nyx::Game& game, bool inherit, Step stop) {
         if (!discard(current) || std::rename(temp,current)) return false;
         source = current;
     }
+    if (stop == Step::prepared) return false;
     FILE* f = std::fopen(temp,"wb");
     if (!f) return false;
     Digest out;
@@ -176,10 +182,12 @@ bool Store::save(const nyx::Game& game, bool inherit, Step stop) {
     Digest check;
     if (readStars(temp,check,[](string_view,bool){ return true; }) != State::valid ||
         check.value != out.value || stop == Step::verified) return false;
-    if (source == current) {
-        if (!discard(backup) || std::rename(current,backup)) return false;
-    } else if (source == backup && !discard(current)) return false;
-    if (stop == Step::rotated || std::rename(temp,current) || stop == Step::promoted) return false;
+    if (source == current && !discard(backup)) return false;
+    if (source == backup && !discard(current)) return false;
+    if (stop == Step::cleared) return false;
+    if (source == current && std::rename(current,backup)) return false;
+    if (stop == Step::rotated || std::rename(temp,current)) return false;
+    if (stop == Step::promoted) return false;
     source = current;
     checksum = out.value;
     return true;

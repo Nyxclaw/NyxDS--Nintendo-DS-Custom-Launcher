@@ -119,10 +119,8 @@ jobs:
           cd build
           ./bridge_frames
           cp ../platform/nds/build/NyxDS-Bridge.nds .
-          for mode in first reboot; do
-            args=()
-            if [ "$mode" = reboot ]; then args=(reboot); fi
-            xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Bridge.nds "${args[@]}"
+          for mode in first resume reboot; do
+            xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Bridge.nds "$mode"
           done
           cmp NyxDS-Bridge.nds ../platform/nds/build/NyxDS-Bridge.nds
           mkdir bridge
