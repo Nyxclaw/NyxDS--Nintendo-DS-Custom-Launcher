@@ -1,9 +1,10 @@
 #include "library.hpp"
+#include "search.hpp"
 #include <algorithm>
 
 namespace nyx {
-Library::Library(Game* games, int count, int* indices)
-    : games(games), count(count), indices(indices) {
+Library::Library(Game* games, int count, int* indices, const int* order)
+    : games(games), count(count), indices(indices), order(order) {
     rebuild();
 }
 
@@ -20,15 +21,40 @@ void Library::select(int position) {
 
 void Library::rebuild() {
     visible = 0;
-    for (int i = 0; i < count; ++i)
-        if (!games[i].hidden && (!stars || games[i].star)) indices[visible++] = i;
+    for (int i = 0; i < count; ++i) {
+        const int j = order ? order[i] : i;
+        const auto& game = games[j];
+        if (!game.hidden && (!stars || game.star) && matchesTitle(game.path, term))
+            indices[visible++] = j;
+    }
     select(position());
+}
+
+void Library::filter(std::string_view text) {
+    if (card || (text.empty() && term.empty())) return;
+    for (int i = 0; i < 2; ++i) {
+        if (term.empty()) unfiltered[i] = cursors[i];
+        cursors[i] = text.empty() ? unfiltered[i] : Cursor{};
+    }
+    term = text;
+    rebuild();
+}
+
+bool Library::jump(char letter) {
+    for (int i = 0; i < visible; ++i) {
+        if (matchesTitle(at(i)->path, {&letter, 1}, true)) {
+            select(i);
+            return true;
+        }
+    }
+    return false;
 }
 
 void Library::apply(Command command) {
     const auto action = command.action;
     if (action == Action::back) {
         if (card) card = false;
+        else if (!term.empty()) filter({});
         else if (stars) apply({Action::all});
     } else if (action == Action::toggleStar && visible) {
         auto& game = games[indices[position()]];

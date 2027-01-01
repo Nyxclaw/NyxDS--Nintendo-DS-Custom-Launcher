@@ -49,7 +49,7 @@ node tests/contract.cjs build/catalog_test
 
 **Escala en PC.** `tests/eclipse_test.cpp` midió 600 cuadros por tamaño en Ubuntu. Para 1, 100 y 1 000 entradas sintéticas se obtuvieron medias de 0,10, 25,15 y 25,30 µs, respectivamente. Con una sola entrada la selección no cambia. El inventario y el índice ocuparon 28, 2 800 y 28 000 bytes respectivamente, sin contar las cadenas compartidas. En ARM, `arm-none-eabi-size` informó de 90 052 bytes de texto, 4 448 de datos y 2 624 de BSS. Estas cifras no estiman el pico total de RAM de la consola.
 
-**DSi XL real.** Prueba de Eclipse pendiente. La [guía física](prueba-eclipse.md) reúne botones, lápiz, favoritos y rendimiento en una sola ronda. El resultado físico registrado para 0.3 corresponde a Foundation. No se evaluó el bloqueo de Wood al ejecutar juegos, el guardado ni la lectura de la microSD.
+**DSi XL real · 31 de diciembre de 2026.** Nyxclaw confirmó que las pruebas físicas de Eclipse funcionaron correctamente. No se comunicaron tiempos ni recuentos por control. La [guía física](prueba-eclipse.md) reúne botones, lápiz, favoritos y rendimiento en una sola ronda. El resultado físico registrado para 0.3 corresponde a Foundation. No se evaluó el bloqueo de Wood al ejecutar juegos, el guardado ni la lectura de la microSD.
 
 **Reversión.** Apagar, retirar la copia añadida de `NyxDS-Eclipse.nds` y restaurar su versión anterior si existía. Foundation sigue en `NyxDS.nds`. No hay preferencias persistentes que migrar. Para revertir el código, revertir el merge de la solicitud #4.
 

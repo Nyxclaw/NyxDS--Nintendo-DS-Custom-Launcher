@@ -16,12 +16,22 @@ LD := $(CXX)
 LDFLAGS = -specs=ds_arm9.specs $(ARCH) -Wl,-Map,$(@:.elf=.map)
 LIBS := -lnds9
 FOUNDATION := build/main.o build/display.o
-ECLIPSE := build/eclipse_main.o build/eclipse.o build/controls.o build/library.o
-OBJECTS := $(FOUNDATION) $(ECLIPSE)
+COMMON := build/eclipse.o build/controls.o build/library.o build/search.o
+ECLIPSE := build/eclipse_main.o $(COMMON)
+ARCHIVE := build/archive_main.o build/storage.o build/keyboard.o build/catalog.o $(COMMON)
+OBJECTS := $(sort $(FOUNDATION) $(ECLIPSE) $(ARCHIVE))
 DEPSDIR := .
 
-.PHONY: all clean foundation eclipse
-all: foundation eclipse
+.PHONY: all clean foundation eclipse archive
+all: foundation eclipse archive
+archive: build/NyxDS-Archive.nds
+build/NyxDS-Archive.nds: GAME_SUBTITLE1 := Archive 0.5
+build/NyxDS-Archive.nds: build/NyxDS-Archive.elf
+build/NyxDS-Archive.elf: OFILES := $(ARCHIVE)
+build/NyxDS-Archive.elf: LIBS := -lfat -lnds9
+build/NyxDS-Archive.elf: $(ARCHIVE)
+build/archive_main.o: eclipse_main.cpp
+	$(CXX) $(_EXTRADEFS) $(CXXFLAGS) -DNYX_ARCHIVE -MMD -MP -c $< -o $@
 foundation: build/NyxDS.nds
 eclipse: build/NyxDS-Eclipse.nds
 build/NyxDS.nds: build/NyxDS.elf
@@ -34,10 +44,11 @@ build/NyxDS-Eclipse.elf: $(ECLIPSE)
 $(OBJECTS): Makefile | build
 build:
 	mkdir -p build
-vpath library.cpp ../../core
+vpath %.cpp ../../core
 build/%.o: %.cpp
 	$(CXX) $(_EXTRADEFS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 clean:
 	rm -f build/NyxDS.nds build/NyxDS.elf build/NyxDS.map NyxDS.lst $(OBJECTS) $(OBJECTS:.o=.d)
 	rm -f build/NyxDS-Eclipse.nds build/NyxDS-Eclipse.elf build/NyxDS-Eclipse.map NyxDS-Eclipse.lst
+	rm -f build/NyxDS-Archive.nds build/NyxDS-Archive.elf build/NyxDS-Archive.map NyxDS-Archive.lst
 -include $(OBJECTS:.o=.d)

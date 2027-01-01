@@ -105,7 +105,7 @@ def exercise():
     print('PASS: 12/12 keys, 5/5 targets, both screens and completion state')
 
 
-def run(exercise):
+def run(exercise, extra_config=""):
     global emu
     config = Path('config-' + Path(sys.argv[2]).stem).resolve()
     folder = config / 'melonDS'
@@ -113,7 +113,7 @@ def run(exercise):
     # melonDS saves scalar preferences in Instance0 during boot. An implicit
     # parent of Window0 and Keyboard cannot hold them in its TOML serializer.
     (folder / 'melonDS.toml').write_text(
-        '[Screen]\nFilter = false\n[Emu]\nDirectBoot = true\n'
+        extra_config + '[Screen]\nFilter = false\n[Emu]\nDirectBoot = true\n'
         '[Instance0]\n[Instance0.Window0]\nWidth = 352\nHeight = 480\nIntegerScaling = true\n'
         'ShowOSD = false\nScreenGap = 0\n[Instance0.Keyboard]\n' +
         ''.join(f'{name} = {65+i}\n' for i, name in enumerate(keys)))

@@ -1,9 +1,12 @@
 """Check Eclipse on the actual ARM build, including its on-screen frame counters."""
 import time
+import sys
+from pathlib import Path
 from PIL import Image, ImageGrab
 from melonds import keys, matches, near, run, wait_for, xdo
 
-reference = Image.open('eclipse.ppm')
+archive = sys.argv[2].endswith('Archive.nds') if len(sys.argv) > 2 else False
+reference = Image.open('archive.ppm' if archive else 'eclipse.ppm')
 stats = Image.open('stats.ppm')
 # The host test draws 01234567 and 89000000 in the first two numeric fields.
 def glyph(frame, x, y):
@@ -65,10 +68,11 @@ def origin(screen):
 
 
 def exercise():
-    box = wait_for(origin, 'Eclipse startup mismatch', 20)
+    label = 'archive' if archive else 'eclipse'
+    box = wait_for(origin, label+' startup mismatch', 25)
     x, y = box[:2]
-    print('Eclipse: two 256x192 panels at', box)
-    ImageGrab.grab().crop(box).save('eclipse.png')
+    print(label, 'two 256x192 panels at', box)
+    ImageGrab.grab().crop(box).save(label+'.png')
     xdo('mousemove', x+128, y+100, 'click', '1')
     xdo('windowfocus', xdo('search', '--onlyvisible', '--name', 'melonDS').splitlines()[-1])
 
@@ -100,6 +104,39 @@ def exercise():
         xdo('mousemove', 0, 0)
         check(state)
 
+    if archive:
+        def input_key(name):
+            key = chr(97+keys.index(name))
+            xdo('keydown', key)
+            time.sleep(0.1)
+            xdo('keyup', key)
+            time.sleep(0.1)
+
+        press('Right', 'a-page')
+        press('Y', 'a-keys')
+        input_key('Right')
+        input_key('A')
+        for tx, ty in [(241, 77), (70, 101)]:
+            xdo('mousemove', x+tx, y+192+ty, 'mousedown', '1')
+            time.sleep(0.12)
+            xdo('mouseup', '1')
+            time.sleep(0.12)
+        check('a-input')
+        press('Y', 'a-filter')
+        tap(80, 37, 'a-card')
+        press('B', 'a-filter')
+        press('B', 'a-page')
+        tap(190, 12, 'a-keys')
+        for _ in range(2):
+            xdo('mousemove', x+213, y+294, 'mousedown', '1')
+            time.sleep(0.12)
+            xdo('mouseup', '1')
+            time.sleep(0.12)
+        tap(210, 180, 'a-none')
+        tap(128, 120, 'a-page')
+        print('PASS: DLDI, nested files, accents, buttons, taps, no matches and position')
+        return
+
     press('Right', 'page')
     press('R', 'favorite')
     press('A', 'starcard')
@@ -127,4 +164,12 @@ def exercise():
 
 
 if __name__ == '__main__':
-    run(exercise)
+    config = ''
+    if archive:
+        card = Path('archive-card').resolve()
+        before = {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}
+        config = ('[DLDI]\nEnable = true\nImageSize = 1\nReadOnly = true\n'
+                  f'FolderSync = true\nFolderPath = "{card}"\n')
+    run(exercise, config)
+    if archive:
+        assert before and before == {p: p.read_bytes() for p in card.rglob('*') if p.is_file()}

@@ -1,5 +1,6 @@
 #include "controls.hpp"
 #include <cstdlib>
+#include <cstring>
 
 namespace eclipse {
 using namespace nyx;
@@ -29,6 +30,9 @@ Command Controls::sample(const Library& library, Key key, bool contact, int x, i
         }
         if (!press) return {};
         switch (key) {
+        case Key::y:
+            openSearch = archiveMode && !library.details();
+            return {};
         case Key::shoulder: return {Action::switchList};
         case Key::a: return {Action::open};
         case Key::b: return {Action::back};
@@ -61,16 +65,17 @@ Command Controls::sample(const Library& library, Key key, bool contact, int x, i
     if (measuring) {
         if (startY >= footer) measuring = false;
     } else if (startY >= footer) {
-        if (!library.size()) return {Action::all};
+        if (!library.size()) return {library.query().empty() ? Action::all : Action::back};
         if (startX >= split) return {Action::toggleStar};
         return {library.details() ? Action::back : Action::open};
     } else if (!library.details()) {
         if (startY < bar) {
-            if (startX >= statsX) measuring = true;
-            else return {startX < tabWidth ? Action::all : Action::favorites};
+            if (startX >= (archiveMode ? infoX : statsX)) measuring = true;
+            else if (archiveMode && startX >= searchX) openSearch = true;
+            else return {startX < (archiveMode ? 66 : tabWidth) ? Action::all : Action::favorites};
         } else if (!library.size()) {
             if (startY >= 108 && startY < 140 && startX >= 48 && startX < 208)
-                return {Action::all};
+                return {library.query().empty() ? Action::all : Action::back};
         } else return {Action::openRow, (startY - bar) / rowHeight};
     }
     return {};

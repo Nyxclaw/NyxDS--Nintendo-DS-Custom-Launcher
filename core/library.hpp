@@ -14,7 +14,11 @@ struct Command {
 // Positions are relative to the active collection, never to the inventory.
 class Library {
 public:
-    Library(Game* games, int count, int* indices);
+    Library(Game* games, int count, int* indices, const int* order = nullptr);
+    // The caller keeps the search buffer alive until the next filter change.
+    void filter(std::string_view text);
+    bool jump(char letter);
+    std::string_view query() const { return term; }
     void apply(Command command);
     int size() const { return visible; }
     int position() const { return cursor().position; }
@@ -25,7 +29,7 @@ public:
 
 private:
     struct Cursor { int position = 0, first = 0; };
-    Cursor cursors[2];
+    Cursor cursors[2], unfiltered[2];
     Cursor& cursor() { return cursors[stars]; }
     const Cursor& cursor() const { return cursors[stars]; }
     void rebuild();
@@ -34,6 +38,8 @@ private:
     Game* games;
     int count;
     int* indices;
+    const int* order;
+    std::string_view term;
     int visible = 0;
     bool stars = false, card = false;
 };

@@ -22,6 +22,7 @@ jobs:
           docker pull "$image"
           docker run --rm --network none -v "$PWD:/src" -w /src/platform/nds "$image" sh -ec '
             dkp-pacman -Q devkitARM libnds calico ndstool
+            dkp-pacman -Q | grep -Ei "fat|dvm" || true
             export PATH="$DEVKITARM/bin:$PATH"
             arm-none-eabi-g++ --version
             make --version
@@ -31,7 +32,10 @@ jobs:
             make clean eclipse
             test ! -e build/main.o
             cp build/NyxDS-Eclipse.nds /tmp/eclipse.nds
+            make clean archive
+            cp build/NyxDS-Archive.nds /tmp/archive.nds
             make clean all
+            cmp /tmp/archive.nds build/NyxDS-Archive.nds
             cmp /tmp/first.nds build/NyxDS.nds
             cmp /tmp/eclipse.nds build/NyxDS-Eclipse.nds
             arm-none-eabi-size build/*.elf
@@ -71,7 +75,7 @@ jobs:
       - name: Validar navegación y medir cuadros de Eclipse en melonDS
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds \
-            tests/eclipse_test.cpp core/library.cpp platform/nds/eclipse.cpp platform/nds/controls.cpp -o build/eclipse_test
+            tests/eclipse_test.cpp core/library.cpp core/search.cpp platform/nds/eclipse.cpp platform/nds/controls.cpp -o build/eclipse_test
           cd build
           ./eclipse_test --frames
           cp ../platform/nds/build/NyxDS-Eclipse.nds .
@@ -83,6 +87,23 @@ jobs:
         with:
           name: NyxDS-0.4-Eclipse
           path: build/eclipse/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Probar Archive en una tarjeta virtual de solo lectura
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fno-exceptions -fno-rtti -Icore -Iplatform/nds \
+            tests/archive_test.cpp core/{catalog,library,search}.cpp platform/nds/{storage,keyboard,controls,eclipse}.cpp -o build/archive_test
+          cd build
+          ./archive_test --frames
+          cp ../platform/nds/build/NyxDS-Archive.nds .
+          xvfb-run -a -s "-screen 0 768x800x24" /usr/bin/python3 -u ../tests/eclipse_melonds.py "$RUNNER_TEMP/squashfs-root/AppRun" NyxDS-Archive.nds
+          cmp NyxDS-Archive.nds ../platform/nds/build/NyxDS-Archive.nds
+          mkdir archive
+          cp NyxDS-Archive.nds ../platform/nds/*NOTICES.txt ../docs/prueba-archive.md archive.png a-card.png a-input.png a-filter.png archive/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyxDS-0.5-Archive
+          path: build/archive/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v6
